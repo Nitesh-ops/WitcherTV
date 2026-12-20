@@ -1,0 +1,54 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - 'app/src/main/res/raw/default_channels.m3u'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned release app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project WitcherTV.xcodeproj \
+            -scheme WitcherTV \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package WitcherTV.ipa
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/WitcherTV.app Payload/
+          zip -qr WitcherTV.ipa Payload
+          ls -lh WitcherTV.ipa
+
+      - name: Upload WitcherTV.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WitcherTV-iOS-IPA
+          path: ios/WitcherTV.ipa
+          retention-days: 30
