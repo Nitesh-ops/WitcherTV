@@ -1,13 +1,18 @@
 package com.ghartv.app.ui
 
+import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
 import android.view.Window
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.ghartv.app.R
+import com.ghartv.app.data.ChannelCategory
+import com.ghartv.app.data.PlaylistProfile
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.DialogSettingsBinding
@@ -16,20 +21,34 @@ import com.ghartv.app.util.LocaleHelper
 class SettingsDialog(
     context: Context,
     private val prefs: PrefsManager,
-    private val onSaved: (playlistChanged: Boolean, languageChanged: Boolean) -> Unit,
-    private val onFavoritesCleared: () -> Unit
+    private val onSaved: (playlistChanged: Boolean, languageChanged: Boolean, epgChanged: Boolean, healthChanged: Boolean) -> Unit,
+    private val onFavoritesCleared: () -> Unit,
+    private val onExportBackup: () -> Unit,
+    private val onImportBackup: () -> Unit
 ) : Dialog(context, R.style.TvDialog) {
 
     private lateinit var binding: DialogSettingsBinding
     private var selectedQuality: QualityMode = prefs.qualityMode
     private var selectedLanguage: String = prefs.appLanguage
     private var autoPlayLast: Boolean = prefs.autoPlayLastChannel
+    private var hideGeo: Boolean = prefs.hideGeoBlocked
+    private var hideDead: Boolean = prefs.hideDeadChannels
+    private var autoSkip: Boolean = prefs.autoSkipOffline
+    private var dialFavsFirst: Boolean = prefs.dialFavoritesFirst
+    private var showStats: Boolean = prefs.showStatsOverlay
+    private var pipOnLeave: Boolean = prefs.enablePipOnLeave
+    private var autoBoot: Boolean = prefs.autoLaunchOnBoot
+
+    private var playlists: MutableList<PlaylistProfile> = prefs.getPlaylists().toMutableList()
+    private var activePlaylistId: String = prefs.activePlaylistId
+    private var hiddenCategories: MutableSet<String> = prefs.getHiddenCategories().toMutableSet()
 
     override fun onStart() {
         super.onStart()
         val widthPx = (context.resources.displayMetrics.density * 720).toInt()
-            .coerceAtMost((context.resources.displayMetrics.widthPixels * 0.90f).toInt())
-        window?.setLayout(widthPx, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+            .coerceAtMost((context.resources.displayMetrics.widthPixels * 0.92f).toInt())
+        val maxHeightPx = (context.resources.displayMetrics.heightPixels * 0.90f).toInt()
+        window?.setLayout(widthPx, maxHeightPx)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,9 +59,14 @@ class SettingsDialog(
 
         binding.etPlaylistUrl.setText(prefs.playlistUrl)
         binding.etUpdateUrl.setText(prefs.updateManifestUrl)
+        binding.etEpgUrl.setText(prefs.epgUrl)
+        binding.etHealthUrl.setText(prefs.healthUrl)
+
         refreshLanguageButtons()
         refreshQualityButtons()
-        refreshAutoPlayLabel()
+        refreshAllToggles()
+        refreshParentalButtons()
+        renderPlaylists()
 
         binding.btnLangEn.setOnClickListener {
             selectedLanguage = LocaleHelper.LANG_ENGLISH
@@ -58,9 +82,57 @@ class SettingsDialog(
         binding.btnQual720.setOnClickListener { selectQuality(QualityMode.HD_720) }
         binding.btnQual480.setOnClickListener { selectQuality(QualityMode.SD_480) }
 
-        binding.btnToggleAutoPlay.setOnClickListener {
-            autoPlayLast = !autoPlayLast
-            refreshAutoPlayLabel()
+        binding.btnToggleAutoPlay.setOnClickListener { autoPlayLast = !autoPlayLast; refreshAllToggles() }
+        binding.btnToggleHideGeo.setOnClickListener { hideGeo = !hideGeo; refreshAllToggles() }
+        binding.btnToggleHideDead.setOnClickListener { hideDead = !hideDead; refreshAllToggles() }
+        binding.btnToggleAutoSkip.setOnClickListener { autoSkip = !autoSkip; refreshAllToggles() }
+        binding.btnToggleDialFavs.setOnClickListener { dialFavsFirst = !dialFavsFirst; refreshAllToggles() }
+        binding.btnToggleShowStats.setOnClickListener { showStats = !showStats; refreshAllToggles() }
+        binding.btnTogglePip.setOnClickListener { pipOnLeave = !pipOnLeave; refreshAllToggles() }
+        binding.btnToggleAutoBoot.setOnClickListener { autoBoot = !autoBoot; refreshAllToggles() }
+
+        binding.btnSetPin.setOnClickListener {
+            PinDialog(context, isSettingNewPin = true) { newPin ->
+                prefs.parentalPin = newPin
+                refreshParentalButtons()
+                Toast.makeText(context, context.getString(R.string.toast_pin_set), Toast.LENGTH_SHORT).show()
+            }.show()
+        }
+
+        binding.btnRemovePin.setOnClickListener {
+            prefs.parentalPin = ""
+            refreshParentalButtons()
+            Toast.makeText(context, context.getString(R.string.toast_pin_cleared), Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnHiddenCategories.setOnClickListener { showHiddenCategoriesDialog() }
+
+        binding.btnAddPlaylist.setOnClickListener {
+            val name = binding.etNewPlaylistName.text.toString().trim()
+            val url = binding.etNewPlaylistUrl.text.toString().trim()
+            if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                Toast.makeText(context, context.getString(R.string.toast_invalid_url), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val newId = "pl_${System.currentTimeMillis()}"
+            val label = name.ifBlank { "Playlist ${playlists.size + 1}" }
+            playlists.add(PlaylistProfile(newId, label, url))
+            activePlaylistId = newId
+            binding.etPlaylistUrl.setText(url)
+            binding.etNewPlaylistName.setText("")
+            binding.etNewPlaylistUrl.setText("")
+            renderPlaylists()
+            Toast.makeText(context, context.getString(R.string.toast_playlist_added), Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnExportBackup.setOnClickListener { onExportBackup() }
+        binding.btnImportBackup.setOnClickListener {
+            dismiss()
+            onImportBackup()
+        }
+        binding.btnResetHealthStats.setOnClickListener {
+            prefs.clearFailureStats()
+            Toast.makeText(context, context.getString(R.string.toast_health_reset), Toast.LENGTH_SHORT).show()
         }
 
         binding.btnClearFavs.setOnClickListener {
@@ -72,6 +144,7 @@ class SettingsDialog(
         binding.btnResetPlaylist.setOnClickListener {
             binding.etPlaylistUrl.setText(PrefsManager.DEFAULT_PLAYLIST_URL)
             binding.etUpdateUrl.setText(PrefsManager.DEFAULT_UPDATE_URL)
+            binding.etHealthUrl.setText(PrefsManager.DEFAULT_HEALTH_URL)
             Toast.makeText(context, context.getString(R.string.toast_default_url_restored), Toast.LENGTH_SHORT).show()
         }
 
@@ -79,7 +152,18 @@ class SettingsDialog(
 
         val darkColor = ContextCompat.getColor(context, R.color.text_dark)
         val whiteColor = ContextCompat.getColor(context, R.color.text_primary)
-        listOf(binding.btnClearFavs, binding.btnResetPlaylist, binding.btnSaveSettings).forEach { btn ->
+        listOf(
+            binding.btnClearFavs,
+            binding.btnResetPlaylist,
+            binding.btnSaveSettings,
+            binding.btnSetPin,
+            binding.btnRemovePin,
+            binding.btnHiddenCategories,
+            binding.btnAddPlaylist,
+            binding.btnExportBackup,
+            binding.btnImportBackup,
+            binding.btnResetHealthStats
+        ).forEach { btn ->
             btn.setOnFocusChangeListener { _, hasFocus ->
                 btn.setTextColor(if (hasFocus) darkColor else whiteColor)
             }
@@ -94,14 +178,47 @@ class SettingsDialog(
                 Toast.makeText(context, context.getString(R.string.toast_invalid_url), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            val urlChanged = newUrl != prefs.playlistUrl
+
+            val oldUrl = prefs.playlistUrl
+            val oldEpg = prefs.epgUrl
+            val oldHealth = prefs.healthUrl
             val langChanged = selectedLanguage != prefs.appLanguage
+
+            // Sync edited URL into active playlist profile
+            val activeIdx = playlists.indexOfFirst { it.id == activePlaylistId }
+            if (activeIdx >= 0) {
+                playlists[activeIdx] = playlists[activeIdx].copy(url = newUrl)
+            } else {
+                playlists.add(0, PlaylistProfile(PrefsManager.DEFAULT_PLAYLIST_ID, PrefsManager.DEFAULT_PLAYLIST_NAME, newUrl))
+                activePlaylistId = PrefsManager.DEFAULT_PLAYLIST_ID
+            }
+
+            prefs.activePlaylistId = activePlaylistId
+            prefs.savePlaylists(playlists)
             prefs.appLanguage = selectedLanguage
             prefs.qualityMode = selectedQuality
             prefs.autoPlayLastChannel = autoPlayLast
-            prefs.playlistUrl = newUrl
+            prefs.hideGeoBlocked = hideGeo
+            prefs.hideDeadChannels = hideDead
+            prefs.autoSkipOffline = autoSkip
+            prefs.dialFavoritesFirst = dialFavsFirst
+            prefs.showStatsOverlay = showStats
+            prefs.enablePipOnLeave = pipOnLeave
+            prefs.autoLaunchOnBoot = autoBoot
+            prefs.setHiddenCategories(hiddenCategories)
             prefs.updateManifestUrl = binding.etUpdateUrl.text.toString().trim()
-            onSaved(urlChanged, langChanged)
+
+            val newEpg = binding.etEpgUrl.text.toString().trim()
+            val newHealth = binding.etHealthUrl.text.toString().trim()
+            prefs.epgUrl = newEpg
+            prefs.healthUrl = newHealth
+
+            onSaved(
+                newUrl != oldUrl,
+                langChanged,
+                newEpg != oldEpg,
+                newHealth != oldHealth
+            )
             dismiss()
         }
 
@@ -110,6 +227,84 @@ class SettingsDialog(
         } else {
             binding.btnLangEn.requestFocus()
         }
+    }
+
+    private fun renderPlaylists() {
+        val container = binding.playlistsContainer
+        container.removeAllViews()
+        val inflater = LayoutInflater.from(context)
+        val activeColor = ContextCompat.getColor(context, R.color.accent_focus)
+        val whiteColor = ContextCompat.getColor(context, R.color.text_primary)
+        val darkColor = ContextCompat.getColor(context, R.color.text_dark)
+
+        for (profile in playlists) {
+            val row = inflater.inflate(R.layout.item_playlist_row, container, false)
+            val tvName = row.findViewById<TextView>(R.id.tvPlaylistName)
+            val tvUrl = row.findViewById<TextView>(R.id.tvPlaylistUrl)
+            val tvActive = row.findViewById<TextView>(R.id.tvPlaylistActive)
+            val selectArea = row.findViewById<View>(R.id.playlistSelectArea)
+            val btnDelete = row.findViewById<TextView>(R.id.btnDeletePlaylist)
+
+            val isActive = profile.id == activePlaylistId
+            row.isSelected = isActive
+            tvName.text = profile.name
+            tvName.setTextColor(if (isActive) activeColor else whiteColor)
+            tvUrl.text = profile.url
+            tvActive.visibility = if (isActive) View.VISIBLE else View.GONE
+
+            selectArea.setOnClickListener {
+                activePlaylistId = profile.id
+                binding.etPlaylistUrl.setText(profile.url)
+                renderPlaylists()
+            }
+
+            btnDelete.setOnFocusChangeListener { _, hasFocus ->
+                btnDelete.setTextColor(if (hasFocus) darkColor else whiteColor)
+            }
+            btnDelete.setOnClickListener {
+                if (playlists.size <= 1) {
+                    Toast.makeText(context, context.getString(R.string.toast_playlist_last), Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                playlists.removeAll { it.id == profile.id }
+                if (activePlaylistId == profile.id) {
+                    activePlaylistId = playlists.first().id
+                    binding.etPlaylistUrl.setText(playlists.first().url)
+                }
+                renderPlaylists()
+                Toast.makeText(context, context.getString(R.string.toast_playlist_deleted), Toast.LENGTH_SHORT).show()
+            }
+            container.addView(row)
+        }
+    }
+
+    private fun showHiddenCategoriesDialog() {
+        val hideable = ChannelCategory.hideableCategories
+        val labels = hideable.map { it.localizedName(context) }.toTypedArray()
+        val checked = BooleanArray(hideable.size) { idx ->
+            hiddenCategories.contains(hideable[idx].name)
+        }
+        AlertDialog.Builder(context)
+            .setTitle(context.getString(R.string.settings_hidden_cats_title))
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                if (isChecked) {
+                    hiddenCategories.add(hideable[which].name)
+                } else {
+                    hiddenCategories.remove(hideable[which].name)
+                }
+            }
+            .setPositiveButton(R.string.btn_done) { _, _ -> refreshParentalButtons() }
+            .show()
+    }
+
+    private fun refreshParentalButtons() {
+        val locked = prefs.isParentalLockEnabled
+        binding.btnSetPin.setText(if (locked) R.string.settings_pin_change else R.string.settings_pin_set)
+        binding.btnRemovePin.visibility = if (locked) View.VISIBLE else View.GONE
+        binding.btnHiddenCategories.text = context.getString(
+            R.string.settings_hidden_cats,
+            hiddenCategories.size
+        )
     }
 
     private fun refreshLanguageButtons() {
@@ -147,14 +342,23 @@ class SettingsDialog(
         )
     }
 
-    private fun refreshAutoPlayLabel() {
-        binding.tvAutoPlayState.text = context.getString(
-            if (autoPlayLast) R.string.qual_on else R.string.qual_off
-        )
-        binding.tvAutoPlayState.setTextColor(
+    private fun refreshAllToggles() {
+        setToggleText(binding.tvAutoPlayState, autoPlayLast)
+        setToggleText(binding.tvHideGeoState, hideGeo)
+        setToggleText(binding.tvHideDeadState, hideDead)
+        setToggleText(binding.tvAutoSkipState, autoSkip)
+        setToggleText(binding.tvDialFavsState, dialFavsFirst)
+        setToggleText(binding.tvShowStatsState, showStats)
+        setToggleText(binding.tvPipState, pipOnLeave)
+        setToggleText(binding.tvAutoBootState, autoBoot)
+    }
+
+    private fun setToggleText(tv: TextView, enabled: Boolean) {
+        tv.text = context.getString(if (enabled) R.string.qual_on else R.string.qual_off)
+        tv.setTextColor(
             ContextCompat.getColor(
                 context,
-                if (autoPlayLast) R.color.accent_green else R.color.text_muted
+                if (enabled) R.color.accent_green else R.color.text_muted
             )
         )
     }

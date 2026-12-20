@@ -9,12 +9,18 @@ import com.ghartv.app.R
 import com.ghartv.app.data.ChannelCategory
 
 class CategoryAdapter(
-    private val categories: List<ChannelCategory>,
+    private var categories: List<ChannelCategory>,
     private val onSelected: (ChannelCategory) -> Unit
 ) : RecyclerView.Adapter<CategoryAdapter.VH>() {
 
     var selectedCategory: ChannelCategory = ChannelCategory.ALL
         private set
+
+    fun submitCategories(newList: List<ChannelCategory>, keepSelected: ChannelCategory) {
+        categories = newList
+        selectedCategory = if (newList.contains(keepSelected)) keepSelected else ChannelCategory.ALL
+        notifyDataSetChanged()
+    }
 
     fun select(category: ChannelCategory) {
         val oldIdx = categories.indexOf(selectedCategory)

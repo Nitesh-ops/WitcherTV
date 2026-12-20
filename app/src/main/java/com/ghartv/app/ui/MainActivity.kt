@@ -2,6 +2,7 @@ package com.ghartv.app.ui
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,14 +24,19 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ghartv.app.R
+import com.ghartv.app.data.BackupManager
 import com.ghartv.app.data.Channel
 import com.ghartv.app.data.ChannelCategory
 import com.ghartv.app.data.ChannelRepository
+import com.ghartv.app.data.EpgRepository
+import com.ghartv.app.data.HealthRepository
+import com.ghartv.app.data.M3uParser
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.ActivityMainBinding
 import com.ghartv.app.util.LocaleHelper
 import com.ghartv.app.util.TimeFormat
+import com.ghartv.app.util.TvHomeChannels
 import com.ghartv.app.util.VoiceAction
 import com.ghartv.app.util.VoiceQueryMatcher
 import kotlinx.coroutines.launch
@@ -41,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: PrefsManager
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var channelAdapter: ChannelAdapter
+    private lateinit var recentAdapter: RecentChannelAdapter
 
     private var allChannels: List<Channel> = emptyList()
     private var visibleChannels: List<Channel> = emptyList()
@@ -72,7 +79,6 @@ class MainActivity : AppCompatActivity() {
         if (granted) {
             openVoiceDialog()
         } else {
-            // Even without inline mic permission, try system speech intent (handled by OS/remote!)
             launchSystemVoiceIntent(if (prefs.appLanguage == LocaleHelper.LANG_HINDI) "hi-IN" else "en-IN")
         }
     }
@@ -91,6 +97,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val exportBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            BackupManager.exportToUri(this, uri, prefs).onSuccess {
+                Toast.makeText(this, getString(R.string.toast_backup_exported), Toast.LENGTH_SHORT).show()
+            }.onFailure { err ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_backup_failed, err.message ?: "error"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            BackupManager.importFromUri(this, uri, prefs).onSuccess {
+                Toast.makeText(this, getString(R.string.toast_backup_imported), Toast.LENGTH_SHORT).show()
+                ChannelRepository.clearCache(this)
+                autoPlayTriggered = true
+                recreate()
+            }.onFailure { err ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_backup_failed, err.message ?: "error"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
@@ -104,11 +145,19 @@ class MainActivity : AppCompatActivity() {
 
         prefs = PrefsManager(this)
         setupHeaderActions()
+        setupRecentStrip()
         setupCategories()
+        setupFilterButtons()
         setupChannelsGrid()
         setupSearch()
 
         loadChannels()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleTvDeepLink(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -120,8 +169,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         handler.post(clockRunnable)
         updateQualityButton()
+        updateFilterButtons()
         if (allChannels.isNotEmpty()) {
             refreshFavoritesAndContinue()
+            applyFilter()
         }
     }
 
@@ -160,37 +211,19 @@ class MainActivity : AppCompatActivity() {
                     binding.tvSyncStatus.text = getString(R.string.status_updated_count, updated.size)
                     refreshFavoritesAndContinue()
                     applyFilter()
+                    syncTvLauncherRow()
                 }
             ).show()
         }
 
         binding.btnSettings.setOnClickListener {
-            SettingsDialog(
-                context = this,
-                prefs = prefs,
-                onSaved = { playlistChanged, languageChanged ->
-                    if (languageChanged) {
-                        if (playlistChanged) {
-                            ChannelRepository.clearCache(this)
-                        }
-                        // Prevent language switch recreation from auto-launching last channel
-                        autoPlayTriggered = true
-                        recreate()
-                        return@SettingsDialog
-                    }
-                    updateQualityButton()
-                    if (playlistChanged) {
-                        ChannelRepository.clearCache(this)
-                        refreshPlaylistFromNetwork(forceUserFeedback = true)
-                    } else {
-                        Toast.makeText(this, getString(R.string.toast_settings_saved), Toast.LENGTH_SHORT).show()
-                    }
-                },
-                onFavoritesCleared = {
-                    refreshFavoritesAndContinue()
-                    applyFilter()
-                }
-            ).show()
+            if (prefs.isParentalLockEnabled) {
+                PinDialog(this, isSettingNewPin = false, expectedPin = prefs.parentalPin) {
+                    openSettingsDialog()
+                }.show()
+            } else {
+                openSettingsDialog()
+            }
         }
 
         val darkColor = ContextCompat.getColor(this, R.color.text_dark)
@@ -218,6 +251,85 @@ class MainActivity : AppCompatActivity() {
         binding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
             binding.btnClearSearch.setTextColor(if (hasFocus) darkColor else whiteColor)
         }
+        binding.btnLanguageFilter.setOnFocusChangeListener { _, hasFocus ->
+            binding.btnLanguageFilter.setTextColor(if (hasFocus) darkColor else whiteColor)
+        }
+        binding.btnQuickFilterClean.setOnFocusChangeListener { _, hasFocus ->
+            binding.btnQuickFilterClean.setTextColor(if (hasFocus) darkColor else whiteColor)
+        }
+    }
+
+    private fun openSettingsDialog() {
+        SettingsDialog(
+            context = this,
+            prefs = prefs,
+            onSaved = { playlistChanged, languageChanged, epgChanged, healthChanged ->
+                if (languageChanged) {
+                    if (playlistChanged) ChannelRepository.clearCache(this)
+                    autoPlayTriggered = true
+                    recreate()
+                    return@SettingsDialog
+                }
+                updateQualityButton()
+                updateVisibleCategories()
+                updateFilterButtons()
+                if (playlistChanged) {
+                    ChannelRepository.clearCache(this)
+                    refreshPlaylistFromNetwork(forceUserFeedback = true)
+                } else {
+                    applyFilter()
+                    Toast.makeText(this, getString(R.string.toast_settings_saved), Toast.LENGTH_SHORT).show()
+                }
+                if (epgChanged) refreshEpgInBackground(force = true)
+                if (healthChanged) refreshHealthInBackground(force = true)
+            },
+            onFavoritesCleared = {
+                refreshFavoritesAndContinue()
+                applyFilter()
+                syncTvLauncherRow()
+            },
+            onExportBackup = { triggerExportBackup() },
+            onImportBackup = { triggerImportBackup() }
+        ).show()
+    }
+
+    private fun triggerExportBackup() {
+        try {
+            exportBackupLauncher.launch(BackupManager.BACKUP_FILENAME)
+        } catch (_: Throwable) {
+            BackupManager.exportToLocalFile(this, prefs).onSuccess { file ->
+                Toast.makeText(
+                    this,
+                    "${getString(R.string.toast_backup_exported)}\n${file.absolutePath}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }.onFailure { err ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_backup_failed, err.message ?: "error"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun triggerImportBackup() {
+        try {
+            importBackupLauncher.launch(arrayOf("application/json", "*/*"))
+        } catch (_: Throwable) {
+            BackupManager.importFromLocalFile(this, prefs).onSuccess {
+                Toast.makeText(this, getString(R.string.toast_backup_imported), Toast.LENGTH_SHORT).show()
+                ChannelRepository.clearCache(this)
+                autoPlayTriggered = true
+                recreate()
+            }.onFailure { err ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_backup_failed, err.message ?: "error"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun updateQualityButton() {
@@ -227,8 +339,70 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun setupFilterButtons() {
+        updateFilterButtons()
+
+        binding.btnLanguageFilter.setOnClickListener {
+            val languages = listOf(PrefsManager.LANG_FILTER_ALL) + M3uParser.availableLanguages(allChannels)
+            val labels = languages.map { lang ->
+                if (lang == PrefsManager.LANG_FILTER_ALL) getString(R.string.lang_filter_all) else lang
+            }.toTypedArray()
+            val currentIdx = languages.indexOf(prefs.selectedLanguageFilter).coerceAtLeast(0)
+
+            AlertDialog.Builder(this)
+                .setTitle(R.string.settings_language)
+                .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
+                    prefs.selectedLanguageFilter = languages[which]
+                    updateFilterButtons()
+                    applyFilter()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.voice_btn_cancel, null)
+                .show()
+        }
+
+        binding.btnQuickFilterClean.setOnClickListener {
+            val currentlyClean = prefs.hideGeoBlocked || prefs.hideDeadChannels
+            prefs.hideGeoBlocked = !currentlyClean
+            prefs.hideDeadChannels = !currentlyClean
+            updateFilterButtons()
+            applyFilter()
+        }
+    }
+
+    private fun updateFilterButtons() {
+        val lang = prefs.selectedLanguageFilter
+        val langLabel = if (lang == PrefsManager.LANG_FILTER_ALL) {
+            getString(R.string.cat_all)
+        } else lang
+        binding.btnLanguageFilter.text = getString(R.string.lang_filter_label, langLabel)
+
+        val cleanOn = prefs.hideGeoBlocked || prefs.hideDeadChannels
+        binding.btnQuickFilterClean.text = getString(
+            R.string.btn_hide_geo_dead,
+            getString(if (cleanOn) R.string.filter_clean else R.string.filter_all_shown)
+        )
+    }
+
+    private fun setupRecentStrip() {
+        recentAdapter = RecentChannelAdapter { ch ->
+            val idx = allChannels.indexOfFirst { it.stableKey == ch.stableKey }
+            if (idx >= 0) {
+                launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this))
+            }
+        }
+        binding.rvRecent.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        binding.rvRecent.itemAnimator = null
+        binding.rvRecent.adapter = recentAdapter
+    }
+
+    private fun visibleCategoriesList(): List<ChannelCategory> {
+        return ChannelCategory.entries.filter { !prefs.isCategoryHidden(it) }
+    }
+
     private fun setupCategories() {
-        categoryAdapter = CategoryAdapter(ChannelCategory.entries.toList()) { selected ->
+        categoryAdapter = CategoryAdapter(visibleCategoriesList()) { selected ->
             currentCategory = selected
             applyFilter()
         }
@@ -237,8 +411,15 @@ class MainActivity : AppCompatActivity() {
         binding.rvCategories.adapter = categoryAdapter
     }
 
+    private fun updateVisibleCategories() {
+        val cats = visibleCategoriesList()
+        if (!cats.contains(currentCategory)) currentCategory = ChannelCategory.ALL
+        categoryAdapter.submitCategories(cats, currentCategory)
+    }
+
     private fun setupChannelsGrid() {
         channelAdapter = ChannelAdapter(
+            prefs = prefs,
             onPlay = { _, list, index ->
                 val title = if (searchQuery.isNotEmpty()) {
                     getString(R.string.search_heading, searchQuery)
@@ -247,7 +428,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 launchPlayer(list, index, title)
             },
-            onToggleFavorite = { ch -> toggleFavorite(ch) }
+            onChannelActions = { ch -> showChannelActionsDialog(ch) }
         )
         val spanCount = when {
             resources.configuration.screenWidthDp >= 900 -> 4
@@ -256,8 +437,49 @@ class MainActivity : AppCompatActivity() {
         }
         binding.rvChannels.layoutManager = GridLayoutManager(this, spanCount)
         binding.rvChannels.setHasFixedSize(false)
-        binding.rvChannels.itemAnimator = null // Snappier on low-RAM Mi TV 4A
+        binding.rvChannels.itemAnimator = null
         binding.rvChannels.adapter = channelAdapter
+    }
+
+    private fun showChannelActionsDialog(ch: Channel) {
+        val isFav = prefs.isFavorite(ch.stableKey)
+        val actions = ArrayList<Pair<String, () -> Unit>>()
+        actions.add(getString(R.string.fav_action_play) to {
+            val idx = allChannels.indexOfFirst { it.stableKey == ch.stableKey }.coerceAtLeast(0)
+            launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this))
+        })
+        if (isFav) {
+            actions.add(getString(R.string.fav_action_pin_top) to {
+                prefs.pinFavoriteToTop(ch.stableKey)
+                Toast.makeText(this, getString(R.string.toast_fav_moved), Toast.LENGTH_SHORT).show()
+                applyFilter()
+                syncTvLauncherRow()
+            })
+            actions.add(getString(R.string.fav_action_move_up) to {
+                if (prefs.moveFavorite(ch.stableKey, -1)) {
+                    Toast.makeText(this, getString(R.string.toast_fav_moved), Toast.LENGTH_SHORT).show()
+                    applyFilter()
+                    syncTvLauncherRow()
+                }
+            })
+            actions.add(getString(R.string.fav_action_move_down) to {
+                if (prefs.moveFavorite(ch.stableKey, +1)) {
+                    Toast.makeText(this, getString(R.string.toast_fav_moved), Toast.LENGTH_SHORT).show()
+                    applyFilter()
+                    syncTvLauncherRow()
+                }
+            })
+            actions.add(getString(R.string.fav_action_remove) to { toggleFavorite(ch) })
+        } else {
+            actions.add(getString(R.string.fav_action_add) to { toggleFavorite(ch) })
+        }
+
+        val labels = actions.map { it.first }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.fav_actions_title, ch.name))
+            .setItems(labels) { _, which -> actions[which].second() }
+            .setNegativeButton(R.string.voice_btn_cancel, null)
+            .show()
     }
 
     private fun setupSearch() {
@@ -327,9 +549,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleVoiceQuery(spoken: String) {
         when (val action = VoiceQueryMatcher.resolve(spoken, allChannels)) {
-            is VoiceAction.TuneNumber -> {
-                tuneByChannelNumber(action.number)
-            }
+            is VoiceAction.TuneNumber -> tuneByChannelNumber(action.number)
             is VoiceAction.PlayChannel -> {
                 val idx = allChannels.indexOfFirst { it.stableKey == action.channel.stableKey }
                 if (idx >= 0) {
@@ -342,12 +562,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             is VoiceAction.OpenCategory -> {
+                if (prefs.isCategoryHidden(action.category)) return
                 searchQuery = ""
                 binding.etSearch.setText("")
                 binding.searchBarContainer.visibility = View.GONE
                 currentCategory = action.category
                 categoryAdapter.select(action.category)
-                val catPos = ChannelCategory.entries.indexOf(action.category)
+                val catPos = visibleCategoriesList().indexOf(action.category)
                 if (catPos >= 0) binding.rvCategories.scrollToPosition(catPos)
                 applyFilter()
                 Toast.makeText(
@@ -400,14 +621,14 @@ class MainActivity : AppCompatActivity() {
             applyFilter()
             binding.tvSyncStatus.text = ""
 
-            // Focus first channel card right away so parents can press OK immediately
+            if (handleTvDeepLink(intent)) return@launch
+
             binding.rvChannels.postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
                 firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
             }, 120L)
 
-            // Optional auto-play last watched channel for parents
             if (!autoPlayTriggered && prefs.autoPlayLastChannel && allChannels.isNotEmpty()) {
                 val lastKey = prefs.lastChannelKey
                 val idx = allChannels.indexOfFirst { it.stableKey == lastKey }
@@ -418,10 +639,56 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Refresh live Indian FTA list silently if stale
             if (ChannelRepository.shouldAutoRefresh(prefs)) {
                 refreshPlaylistFromNetwork(forceUserFeedback = false)
             }
+            refreshEpgInBackground(force = false)
+            refreshHealthInBackground(force = false)
+            syncTvLauncherRow()
+        }
+    }
+
+    private fun handleTvDeepLink(launchIntent: Intent?): Boolean {
+        val key = launchIntent?.getStringExtra(TvHomeChannels.EXTRA_CHANNEL_KEY) ?: return false
+        if (allChannels.isEmpty()) return false
+        val idx = allChannels.indexOfFirst { it.stableKey == key }
+        if (idx >= 0) {
+            launchIntent.removeExtra(TvHomeChannels.EXTRA_CHANNEL_KEY)
+            autoPlayTriggered = true
+            launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this))
+            return true
+        }
+        return false
+    }
+
+    private fun refreshEpgInBackground(force: Boolean) {
+        if (!force && !EpgRepository.shouldRefresh(prefs)) return
+        if (prefs.epgUrl.isBlank()) {
+            EpgRepository.clear()
+            return
+        }
+        lifecycleScope.launch {
+            val ids = allChannels.map { it.id }.filter { it.isNotBlank() }.toSet()
+            EpgRepository.refresh(this@MainActivity, prefs.epgUrl, ids).onSuccess { count ->
+                if (count > 0) applyFilter()
+            }
+        }
+    }
+
+    private fun refreshHealthInBackground(force: Boolean) {
+        if (!force && !HealthRepository.shouldRefresh(prefs)) return
+        if (prefs.healthUrl.isBlank()) return
+        lifecycleScope.launch {
+            HealthRepository.refresh(this@MainActivity, prefs.healthUrl).onSuccess { deadCount ->
+                if (deadCount > 0 && prefs.hideDeadChannels) applyFilter()
+            }
+        }
+    }
+
+    private fun syncTvLauncherRow() {
+        if (allChannels.isEmpty()) return
+        lifecycleScope.launch {
+            TvHomeChannels.syncFavoritesRow(this@MainActivity, allChannels, prefs)
         }
     }
 
@@ -439,6 +706,7 @@ class MainActivity : AppCompatActivity() {
                 binding.tvSyncStatus.text = getString(R.string.status_updated_count, updated.size)
                 refreshFavoritesAndContinue()
                 applyFilter()
+                syncTvLauncherRow()
                 if (forceUserFeedback) {
                     Toast.makeText(
                         this@MainActivity,
@@ -463,26 +731,44 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyFilter() {
-        val favKeys = prefs.getFavorites()
+        val orderedFavs = prefs.getOrderedFavorites()
+        val favSet = orderedFavs.toSet()
+        val langFilter = prefs.selectedLanguageFilter
+        val hideGeo = prefs.hideGeoBlocked
+        val hideDead = prefs.hideDeadChannels
         val query = searchQuery.lowercase()
 
-        val filtered = allChannels.filter { ch ->
+        var filtered = allChannels.filter { ch ->
+            if (prefs.isCategoryHidden(ch.category)) return@filter false
+            if (hideGeo && ch.isGeoBlocked) return@filter false
+            if (hideDead && HealthRepository.isKnownDead(prefs, ch)) return@filter false
+
+            val langMatch = langFilter == PrefsManager.LANG_FILTER_ALL ||
+                ch.language.equals(langFilter, ignoreCase = true)
+
             val categoryMatch = when {
                 query.isNotEmpty() -> true
                 currentCategory == ChannelCategory.ALL -> true
-                currentCategory == ChannelCategory.FAVORITES -> favKeys.contains(ch.stableKey)
+                currentCategory == ChannelCategory.FAVORITES -> favSet.contains(ch.stableKey)
                 else -> ch.category == currentCategory
             }
             val queryMatch = if (query.isEmpty()) true else {
                 ch.name.lowercase().contains(query) ||
                     ch.category.matchesSearch(query) ||
+                    ch.language.lowercase().contains(query) ||
                     ch.number.toString() == query
             }
-            categoryMatch && queryMatch
+            langMatch && categoryMatch && queryMatch
+        }
+
+        // Preserve pinned #1..#N ordering inside Favorites tab
+        if (currentCategory == ChannelCategory.FAVORITES && query.isEmpty()) {
+            val rankMap = orderedFavs.withIndex().associate { it.value to it.index }
+            filtered = filtered.sortedBy { rankMap[it.stableKey] ?: Int.MAX_VALUE }
         }
 
         visibleChannels = filtered
-        channelAdapter.submitList(visibleChannels, favKeys)
+        channelAdapter.submitList(visibleChannels, orderedFavs)
 
         binding.tvCategoryHeading.text = if (query.isNotEmpty()) {
             getString(R.string.search_heading, searchQuery)
@@ -513,13 +799,15 @@ class MainActivity : AppCompatActivity() {
         if (currentCategory == ChannelCategory.FAVORITES) {
             applyFilter()
         } else {
-            // Update only the toggled card so D-pad focus never jumps!
-            channelAdapter.updateSingleFavorite(channel.stableKey, prefs.getFavorites())
+            channelAdapter.updateSingleFavorite(channel.stableKey, prefs.getOrderedFavorites())
         }
+        syncTvLauncherRow()
     }
 
     private fun refreshFavoritesAndContinue() {
-        channelAdapter.updateFavorites(prefs.getFavorites())
+        channelAdapter.updateFavorites(prefs.getOrderedFavorites())
+
+        // Continue Watching banner
         val lastKey = prefs.lastChannelKey
         val lastIdx = allChannels.indexOfFirst { it.stableKey == lastKey }
         if (lastIdx >= 0) {
@@ -536,19 +824,27 @@ class MainActivity : AppCompatActivity() {
         } else {
             binding.continueBanner.visibility = View.GONE
         }
+
+        // Recently Watched horizontal strip
+        val byKey = allChannels.associateBy { it.stableKey }
+        val recentList = prefs.getRecentChannelKeys().mapNotNull { byKey[it] }
+        if (recentList.size >= 2) {
+            binding.recentContainer.visibility = View.VISIBLE
+            recentAdapter.submit(recentList)
+        } else {
+            binding.recentContainer.visibility = View.GONE
+        }
     }
 
     private fun launchPlayer(playlist: List<Channel>, startIndex: Int, listTitle: String) {
         if (playlist.isEmpty()) return
-        // Cancel any pending direct-number tuning before entering player
         handler.removeCallbacks(numberTuneRunnable)
         numberBuffer.clear()
 
         val safeIdx = startIndex.coerceIn(0, playlist.lastIndex)
         val ch = playlist[safeIdx]
-        prefs.lastChannelKey = ch.stableKey
+        prefs.recordWatched(ch.stableKey)
 
-        // Store active playlist reference in singleton to avoid Intent Binder size limit (800+ channels!)
         PlayerActivity.activePlaylist = playlist
         val intent = Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_INDEX, safeIdx)
@@ -558,6 +854,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun tuneByChannelNumber(number: Int) {
+        if (prefs.dialFavoritesFirst && number in 1..10) {
+            val favKey = prefs.getOrderedFavorites().getOrNull(number - 1)
+            if (favKey != null) {
+                val favIdx = allChannels.indexOfFirst { it.stableKey == favKey }
+                if (favIdx >= 0) {
+                    launchPlayer(allChannels, favIdx, ChannelCategory.FAVORITES.localizedName(this))
+                    return
+                }
+            }
+        }
         val idx = allChannels.indexOfFirst { it.number == number }
         if (idx >= 0) {
             launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this))
@@ -568,7 +874,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            // Direct 0-9 number tuning from Home when not typing in search box
             val inTextField = currentFocus is android.widget.EditText
             if (!inTextField && event.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
                 val digit = event.keyCode - KeyEvent.KEYCODE_0

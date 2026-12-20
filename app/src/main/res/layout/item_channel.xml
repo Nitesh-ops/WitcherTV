@@ -51,10 +51,37 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <TextView
+                android:id="@+id/tvStatusBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_badge"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:text="GEO"
+                android:textColor="@color/accent_live"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tvFavRank"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="#1"
+                android:textColor="@color/accent_star"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/ivFavorite"
@@ -105,7 +132,7 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- Category Subtitle -->
+        <!-- Category / EPG Subtitle -->
         <TextView
             android:id="@+id/tvChannelCategory"
             android:layout_width="match_parent"

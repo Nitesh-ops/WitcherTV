@@ -20,8 +20,8 @@ android {
         applicationId = "com.ghartv.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.1.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -105,4 +105,7 @@ dependencies {
     // Networking & lightweight TV-friendly image loading
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Android TV launcher home screen channels (safe no-op on phones / older launchers)
+    implementation("androidx.tvprovider:tvprovider:1.0.0")
 }

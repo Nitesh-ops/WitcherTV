@@ -2,7 +2,7 @@
 
 Ad-free, zero-tracker, parent-friendly live Indian TV app built in native **Kotlin + Media3 ExoPlayer** for **Xiaomi Mi TV 4A** (1 GB RAM, Android TV) and **Android phones/tablets** (portrait & landscape, single universal APK).
 
-- **Current Version**: `v1.0.2` (`versionCode = 3`)
+- **Current Version**: `v1.1.0` (`versionCode = 4`)
 - **Application ID / Package**: `com.ghartv.app` *(kept stable so all updates upgrade in place without losing Favorites/Settings)*
 - **GitHub Repository**: https://github.com/Nitesh-ops/WitcherTV
 - **Latest Release APK**: https://github.com/Nitesh-ops/WitcherTV/releases/latest
@@ -130,6 +130,7 @@ C:\Nitesh- Data\MI TV App\
 - `v1.0.0` (`versionCode: 1`) — Initial signed release (commit `5493bbf`).
 - `v1.0.1` (`versionCode: 2`) — Hindi-first sorting, phone portrait mode, auto stream fallback (commit `f979a3a`).
 - `v1.0.2` (`versionCode: 3`) — Full-width Update button fix, scrollable Settings row, cache-busting (commit `641c051`).
+- `v1.1.0` (`versionCode: 4`) — Language filter, hide dead/geo-blocked + auto-skip, recall last channel, sleep timer, aspect toggle, pinned favorites (#1-#10), recently watched strip, audio/CC tracks, stats overlay, PiP & phone gestures, network auto-reconnect, parental lock PIN, multi-playlists, XMLTV EPG, JSON backup/restore, boot auto-launch, Android TV Home channels, daily playlist health check workflow.
 
 ## Ideas for Next Sessions
 - [ ] **Sleep Timer** (`15 / 30 / 60 / 90 min`) for parents

@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.0.2/WitcherTV.apk",
-  "changelog": "Fixed Update button layout on phones and TVs (now full-width and always visible), added cache-busting for instant update checks, Hindi channels first, portrait mode, and auto stream fallback."
+  "versionCode": 4,
+  "versionName": "1.1.0",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.1.0/WitcherTV.apk",
+  "changelog": "Major v1.1.0 update: Regional language filter, Hide dead/geo-blocked + auto-skip, Recall last channel, Sleep timer, Screen fit/aspect toggle, Pinned favorite ordering (#1-#10), Recently Watched strip, Audio/CC track selector, Stream stats overlay, Phone PiP & touch gestures, Network auto-reconnect, Parental lock PIN & hidden categories, Multi-playlist profiles, Optional XMLTV Now/Next EPG, JSON backup/restore, Auto-launch on TV boot, Android TV Home channels, and daily playlist health GitHub Action."
 }

@@ -4,26 +4,32 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.ghartv.app.R
 import com.ghartv.app.data.Channel
+import com.ghartv.app.data.EpgRepository
 import com.ghartv.app.databinding.ItemQuickChannelBinding
 
 class QuickChannelAdapter(
     private var items: List<Pair<Int, Channel>>,
-    private var favorites: Set<String>,
+    private var orderedFavorites: List<String>,
     private var activePlaylistIndex: Int,
     private val onPick: (playlistIndex: Int) -> Unit
 ) : RecyclerView.Adapter<QuickChannelAdapter.VH>() {
 
-    fun submit(newItems: List<Pair<Int, Channel>>, newActiveIndex: Int, newFavorites: Set<String>) {
+    fun submit(
+        newItems: List<Pair<Int, Channel>>,
+        newActiveIndex: Int,
+        newOrderedFavorites: List<String>
+    ) {
         items = newItems
         activePlaylistIndex = newActiveIndex
-        favorites = newFavorites
+        orderedFavorites = newOrderedFavorites
         notifyDataSetChanged()
     }
 
-    fun updateState(newActiveIndex: Int, newFavorites: Set<String>) {
+    fun updateState(newActiveIndex: Int, newOrderedFavorites: List<String>) {
         activePlaylistIndex = newActiveIndex
-        favorites = newFavorites
+        orderedFavorites = newOrderedFavorites
         notifyDataSetChanged()
     }
 
@@ -37,11 +43,32 @@ class QuickChannelAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val (originalIdx, ch) = items[position]
         val b = holder.binding
+        val ctx = b.root.context
         b.tvQuickNumber.text = ch.number.toString().padStart(2, '0')
         b.tvQuickName.text = ch.name
-        b.tvQuickCategory.text = ch.category.localizedName(b.root.context) +
-            if (ch.resolutionHint.isNotBlank()) "  •  ${ch.resolutionHint.uppercase()}" else ""
-        b.ivQuickFav.visibility = if (favorites.contains(ch.stableKey)) View.VISIBLE else View.GONE
+
+        val epgNow = EpgRepository.getNowNext(ch).now?.title
+        b.tvQuickCategory.text = if (!epgNow.isNullOrBlank()) {
+            ctx.getString(R.string.epg_now, epgNow)
+        } else {
+            val resPart = if (ch.resolutionHint.isNotBlank()) "  •  ${ch.resolutionHint.uppercase()}" else ""
+            "${ch.category.localizedName(ctx)} • ${ch.language}$resPart"
+        }
+
+        val favIdx = orderedFavorites.indexOf(ch.stableKey)
+        if (favIdx >= 0) {
+            b.ivQuickFav.visibility = View.VISIBLE
+            if (favIdx < 10) {
+                b.tvQuickFavRank.visibility = View.VISIBLE
+                b.tvQuickFavRank.text = "#${favIdx + 1}"
+            } else {
+                b.tvQuickFavRank.visibility = View.GONE
+            }
+        } else {
+            b.ivQuickFav.visibility = View.GONE
+            b.tvQuickFavRank.visibility = View.GONE
+        }
+
         b.quickRowRoot.isSelected = originalIdx == activePlaylistIndex
 
         b.quickRowRoot.setOnClickListener {

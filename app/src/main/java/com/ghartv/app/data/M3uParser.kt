@@ -11,6 +11,25 @@ object M3uParser {
     private val GEO_REGEX = Regex("""\[Geo-blocked]""", RegexOption.IGNORE_CASE)
     private val NOT_247_REGEX = Regex("""\[Not 24/7]""", RegexOption.IGNORE_CASE)
 
+    /** Standard display order for language filter chips. */
+    val LANGUAGE_ORDER = listOf(
+        "Hindi",
+        "Marathi",
+        "Gujarati",
+        "Punjabi",
+        "Bhojpuri",
+        "Bengali",
+        "Odia",
+        "Assamese",
+        "Tamil",
+        "Telugu",
+        "Kannada",
+        "Malayalam",
+        "Urdu",
+        "English",
+        "Other"
+    )
+
     fun parse(content: String): List<Channel> {
         val lines = content.lineSequence()
         val results = ArrayList<Channel>(512)
@@ -30,7 +49,6 @@ object M3uParser {
 
             when {
                 line.startsWith("#EXTINF:", ignoreCase = true) -> {
-                    // Fresh metadata per #EXTINF so broken entries without URLs never bleed headers
                     val commaIdx = findTitleComma(line)
                     val metaPart = if (commaIdx >= 0) line.substring(0, commaIdx) else line
                     pendingName = if (commaIdx >= 0) line.substring(commaIdx + 1).trim() else ""
@@ -84,7 +102,7 @@ object M3uParser {
                             .ifBlank { rawTitle }
 
                         val category = classifyCategory(pendingGroup, cleanName)
-                        val langGroup = classifyLanguageRank(cleanName, pendingLanguage, pendingGroup)
+                        val detectedLang = classifyLanguage(cleanName, pendingLanguage, pendingGroup)
                         results.add(
                             Channel(
                                 number = results.size + 1,
@@ -93,16 +111,16 @@ object M3uParser {
                                 streamUrl = url,
                                 logoUrl = pendingLogo,
                                 category = category,
-                                rawGroup = if (langGroup == 0) "Hindi|${pendingGroup.ifBlank { category.displayName }}" else pendingGroup.ifBlank { category.displayName },
+                                rawGroup = pendingGroup.ifBlank { category.displayName },
                                 resolutionHint = resHint,
                                 userAgent = pendingUserAgent,
                                 referrer = pendingReferrer,
                                 isGeoBlocked = isGeo,
-                                isNot24x7 = isNot247
+                                isNot24x7 = isNot247,
+                                language = detectedLang
                             )
                         )
                     }
-                    // Reset per-entry state
                     pendingName = ""
                     pendingId = ""
                     pendingLogo = ""
@@ -116,7 +134,7 @@ object M3uParser {
 
         // Hindi / National channels ALWAYS appear FIRST, followed by other regional languages cleanly!
         val sorted = results.sortedWith(
-            compareBy<Channel> { languageRankFromChannel(it) }
+            compareBy<Channel> { languageRank(it.language) }
                 .thenBy { priorityRank(it) }
                 .thenBy { it.category.ordinal }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
@@ -124,66 +142,80 @@ object M3uParser {
         return sorted.mapIndexed { idx, ch -> ch.copy(number = idx + 1) }
     }
 
-    /**
-     * Language group ordering:
-     *   0 = Hindi / National Indian channels (always FIRST!)
-     *   1 = Marathi, Gujarati, Punjabi, Bhojpuri (closely related North/West)
-     *   2 = Bengali, Odia, Assamese (East)
-     *   3 = Tamil, Telugu, Kannada, Malayalam (South)
-     *   4 = Urdu / Other regional / International English
-     */
-    private fun languageRankFromChannel(ch: Channel): Int {
-        if (ch.rawGroup.startsWith("Hindi|")) return 0
-        return classifyLanguageRank(ch.name, "", ch.rawGroup)
+    fun availableLanguages(channels: List<Channel>): List<String> {
+        val present = channels.map { it.language }.toSet()
+        val ordered = LANGUAGE_ORDER.filter { present.contains(it) }
+        val extras = present.filterNot { LANGUAGE_ORDER.contains(it) }.sorted()
+        return ordered + extras
     }
 
-    private fun classifyLanguageRank(name: String, tvgLang: String, rawGroup: String): Int {
+    private fun languageRank(language: String): Int = when (language) {
+        "Hindi" -> 0
+        "Marathi", "Gujarati", "Punjabi", "Bhojpuri" -> 1
+        "Bengali", "Odia", "Assamese" -> 2
+        "Tamil", "Telugu", "Kannada", "Malayalam" -> 3
+        "Urdu", "English" -> 4
+        else -> 5
+    }
+
+    private fun classifyLanguage(name: String, tvgLang: String, rawGroup: String): String {
         val lang = tvgLang.lowercase()
         val n = name.lowercase()
         val g = rawGroup.lowercase()
 
         // Explicit M3U tvg-language tag wins if provided
         when {
-            lang.contains("hindi") || lang == "hin" -> return 0
-            lang.contains("marathi") || lang.contains("gujarat") || lang.contains("punjab") || lang.contains("bhojpur") -> return 1
-            lang.contains("bengal") || lang.contains("bangla") || lang.contains("odia") || lang.contains("oriya") || lang.contains("assam") -> return 2
-            lang.contains("tamil") || lang.contains("telugu") || lang.contains("kannad") || lang.contains("malayal") -> return 3
-            lang.contains("urdu") || lang.contains("english") -> return 4
+            lang.contains("hindi") || lang == "hin" -> return "Hindi"
+            lang.contains("marathi") || lang == "mar" -> return "Marathi"
+            lang.contains("gujarat") || lang == "guj" -> return "Gujarati"
+            lang.contains("punjab") || lang == "pan" -> return "Punjabi"
+            lang.contains("bhojpur") || lang == "bho" -> return "Bhojpuri"
+            lang.contains("bengal") || lang.contains("bangla") || lang == "ben" -> return "Bengali"
+            lang.contains("odia") || lang.contains("oriya") || lang == "ori" -> return "Odia"
+            lang.contains("assam") || lang == "asm" -> return "Assamese"
+            lang.contains("tamil") || lang == "tam" -> return "Tamil"
+            lang.contains("telugu") || lang == "tel" -> return "Telugu"
+            lang.contains("kannad") || lang == "kan" -> return "Kannada"
+            lang.contains("malayal") || lang == "mal" -> return "Malayalam"
+            lang.contains("urdu") || lang == "urd" -> return "Urdu"
+            lang.contains("english") || lang == "eng" -> return "English"
         }
 
-        // Clearly non-Hindi regional markers (check BEFORE generic Hindi brands like "DD", "Zee", "News18", "Aastha", "B4U", "Republic", "TV9")
-        val nonHindiGroup1 = listOf("marathi", "gujarati", "gujarat", "punjabi", "punjab", "bhojpuri", "rajasthani", "haryanvi", "chhattisgarhi")
-        val nonHindiGroup2 = listOf("bengali", "bangla", "kolkata", "odia", "oriya", "assamese", "assam", "manipur", "tripura", "sikkim", "arun prabha")
-        val nonHindiGroup3 = listOf("tamil", "telugu", "kannada", "malayalam", "malayal", "suvarna", "kairali", "asianet", "sun tv", "surya", "gemini", "udaya", "etv ", "polimer", "puthiya", "sakshi", "ntr", "abn", "v6", "tnews", "10 tv", "6 tv", "99tv", "7s ", "aaryaa", "aaseervatham", "24 news", "mathrubhumi", "manorama", "reporter tv", "janam tv", "kaumudy", "amrita", "chandana", "saptagiri", "yadagiri", "podhigai", "sahyadri", "girnar")
-        val nonHindiGroup4 = listOf("urdu", "kashmir", "sindhi", "nepali", "mizo", "khasi", "english", "global", "world", "international", "uk", "usa")
-
+        // Clearly non-Hindi regional markers (check BEFORE generic Hindi brands)
         val hay = "$n $g"
-        if (nonHindiGroup1.any { n.contains(it) }) return 1
-        if (nonHindiGroup2.any { n.contains(it) }) return 2
-        if (nonHindiGroup3.any { n.contains(it) }) return 3
-        if (nonHindiGroup4.any { n.contains(it) }) return 4
-
-        // Well-known Hindi & National Indian channels (always at the very top!)
-        val hindiKeywords = listOf(
-            "hindi", "dd national", "dd news", "dd sports", "dd india", "dd bharati", "dd kisan",
-            "dd bihar", "dd up", "dd uttar", "dd madhya", "dd rajasthan", "dd haryana",
-            "dd himachal", "dd uttarakhand", "dd jharkhand", "dd chhattisgarh",
-            "aaj tak", "ndtv india", "india tv", "zee news", "zee hindustan", "zee bihar", "zee mp", "zee up", "zee rajasthan",
-            "abp news", "abp ganga", "republic bharat", "news18 india", "news 18 india", "news18 up", "news18 bihar", "news18 mp", "news18 rajasthan",
-            "tv9 bharatvarsh", "good news today", "news24", "news 24", "times now navbharat", "sudarshan", "india news", "sahara samay", "bharat samachar",
-            "samachar", "khabar", "bharat", "hindustan", "aaj ki", "janta tv", "sadhna", "k news", "live bharat", "jan tv", "news nation", "news state", "bansal news", "inh news", "swaraj",
-            "aastha", "sanskar", "satsang", "bhakti", "dharma", "divya", "ishwar", "darshan", "shri", "ram", "shiv", "krishna", "vedic", "arihant", "aadinath", "jinvani", "paras", "mahavira", "peace of mind",
-            "anmol cinema", "b4u movies", "b4u kadak", "b4u music", "sony max", "sony entertainment", "sony wah", "goldmines", "filmy", "cinema tv", "shemaroo", "dangal", "enterr10", "big magic", "nazara", "ishara", "manoranjan", "all time movies", "dhoom", "showbox",
-            "9xm", "9x jalwa", "mastiii", "zing", "music india", "yrf", "sangeet",
-            "star sports khel", "kabaddi", "sansad tv", "gyan darshan", "swayam prabha", "pm e-vidya", "e-vidya", "shutter", "epic", "chumbak", "the q", "nazara", "unique", "atrangi", "wow", "josh", "apna"
-        )
-        if (hindiKeywords.any { hay.contains(it) }) return 0
-
-        // Any other Indian national/general channel without a regional marker stays after Hindi & North/West
-        return 1
+        return when {
+            listOf("marathi", "sahyadri", "lokshahi", "saam tv").any { n.contains(it) } -> "Marathi"
+            listOf("gujarati", "gujarat", "girnar", "vtv gujarati", "sandesh", "mantavya").any { n.contains(it) } -> "Gujarati"
+            listOf("punjabi", "punjab", "ptc ", "gurbani", "chardikla", "mh1").any { n.contains(it) } -> "Punjabi"
+            listOf("bhojpuri", "bhojpur", "bhojpuriya").any { n.contains(it) } -> "Bhojpuri"
+            listOf("bengali", "bangla", "kolkata", "ananda", "calcutta", "tara ").any { n.contains(it) } -> "Bengali"
+            listOf("odia", "oriya", "otv", "kanak", "kalinga", "prameya", "argus").any { n.contains(it) } -> "Odia"
+            listOf("assamese", "assam", "prag news", "dy365", "arun prabha").any { n.contains(it) } -> "Assamese"
+            listOf("tamil", "sun tv", "polimer", "puthiya", "podhigai", "kalaignar", "jaya tv", "7s ", "aaryaa", "aaseervatham").any { n.contains(it) } -> "Tamil"
+            listOf("telugu", "etv ", "gemini", "sakshi", "ntr", "abn", "v6", "tnews", "10 tv", "6 tv", "99tv", "saptagiri", "yadagiri").any { n.contains(it) } -> "Telugu"
+            listOf("kannada", "suvarna", "udaya", "chandana", "public tv", "tv9 kannada").any { n.contains(it) } -> "Kannada"
+            listOf("malayalam", "malayal", "kairali", "asianet", "surya", "24 news", "mathrubhumi", "manorama", "reporter tv", "janam tv", "kaumudy", "amrita").any { n.contains(it) } -> "Malayalam"
+            listOf("urdu", "kashmir").any { n.contains(it) } -> "Urdu"
+            listOf("english", "global", "world", "international", "cnbc", "wion", "cnn", "bbc", "ndtv 24x7", "india today", "times now", "mirror now", "republic tv").any { n.contains(it) } &&
+                !n.contains("navbharat") && !n.contains("bharat") -> "English"
+            listOf("rajasthani", "haryanvi", "chhattisgarhi").any { n.contains(it) } -> "Hindi"
+            listOf(
+                "hindi", "dd national", "dd news", "dd sports", "dd india", "dd bharati", "dd kisan",
+                "dd bihar", "dd up", "dd uttar", "dd madhya", "dd rajasthan", "dd haryana",
+                "dd himachal", "dd uttarakhand", "dd jharkhand", "dd chhattisgarh",
+                "aaj tak", "ndtv india", "india tv", "zee news", "zee hindustan", "zee bihar", "zee mp", "zee up", "zee rajasthan",
+                "abp news", "abp ganga", "republic bharat", "news18 india", "news 18 india", "news18 up", "news18 bihar", "news18 mp", "news18 rajasthan",
+                "tv9 bharatvarsh", "good news today", "news24", "news 24", "times now navbharat", "sudarshan", "india news", "sahara samay", "bharat samachar",
+                "samachar", "khabar", "bharat", "hindustan", "aaj ki", "janta tv", "sadhna", "k news", "live bharat", "jan tv", "news nation", "news state", "bansal news", "inh news", "swaraj",
+                "aastha", "sanskar", "satsang", "bhakti", "dharma", "divya", "ishwar", "darshan", "shri", "ram", "shiv", "krishna", "vedic", "arihant", "aadinath", "jinvani", "paras", "mahavira", "peace of mind",
+                "anmol cinema", "b4u movies", "b4u kadak", "b4u music", "sony max", "sony entertainment", "sony wah", "goldmines", "filmy", "cinema tv", "shemaroo", "dangal", "enterr10", "big magic", "nazara", "ishara", "manoranjan", "all time movies", "dhoom", "showbox",
+                "9xm", "9x jalwa", "mastiii", "zing", "music india", "yrf", "sangeet",
+                "star sports khel", "kabaddi", "sansad tv", "gyan darshan", "swayam prabha", "pm e-vidya", "e-vidya", "shutter", "epic", "chumbak", "the q", "unique", "atrangi", "wow", "josh", "apna"
+            ).any { hay.contains(it) } -> "Hindi"
+            else -> "Other"
+        }
     }
 
-    /** Finds the comma separating attributes from channel title (outside quotes). */
     private fun findTitleComma(line: String): Int {
         var inQuotes = false
         for (i in line.indices) {
@@ -232,7 +264,6 @@ object M3uParser {
         val tokens = g.split(';', ',', '/', '|').map { it.trim() }
         val n = name.lowercase()
 
-        // Group-title first (split multi-tag groups like "Animation;Kids" or "Movies;Music")
         for (t in tokens) {
             when {
                 t.contains("sport") || t.contains("cricket") || t.contains("kabaddi") ->
@@ -256,7 +287,6 @@ object M3uParser {
             }
         }
 
-        // Fallback name heuristics
         return when {
             n.contains("sport") || n.contains("cricket") || n.contains("kabaddi") || n.contains("ten ") ->
                 ChannelCategory.SPORTS

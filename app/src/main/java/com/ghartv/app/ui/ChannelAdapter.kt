@@ -5,31 +5,36 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.ghartv.app.R
 import com.ghartv.app.data.Channel
+import com.ghartv.app.data.EpgRepository
+import com.ghartv.app.data.HealthRepository
+import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.databinding.ItemChannelBinding
 import com.ghartv.app.util.LogoLoader
 
 class ChannelAdapter(
+    private val prefs: PrefsManager,
     private val onPlay: (Channel, List<Channel>, Int) -> Unit,
-    private val onToggleFavorite: (Channel) -> Unit
+    private val onChannelActions: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
     private var channels: List<Channel> = emptyList()
-    private var favorites: Set<String> = emptySet()
+    private var orderedFavorites: List<String> = emptyList()
 
-    fun submitList(list: List<Channel>, favoriteKeys: Set<String>) {
+    fun submitList(list: List<Channel>, orderedFavKeys: List<String>) {
         channels = list
-        favorites = favoriteKeys
+        orderedFavorites = orderedFavKeys
         notifyDataSetChanged()
     }
 
-    fun updateFavorites(favoriteKeys: Set<String>) {
-        favorites = favoriteKeys
+    fun updateFavorites(orderedFavKeys: List<String>) {
+        orderedFavorites = orderedFavKeys
         notifyDataSetChanged()
     }
 
-    fun updateSingleFavorite(channelKey: String, favoriteKeys: Set<String>) {
-        favorites = favoriteKeys
+    fun updateSingleFavorite(channelKey: String, orderedFavKeys: List<String>) {
+        orderedFavorites = orderedFavKeys
         val idx = channels.indexOfFirst { it.stableKey == channelKey }
         if (idx >= 0) {
             notifyItemChanged(idx)
@@ -44,10 +49,17 @@ class ChannelAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val ch = channels[position]
         val b = holder.binding
+        val ctx = b.root.context
 
         b.tvChannelNumber.text = ch.number.toString().padStart(2, '0')
         b.tvChannelName.text = ch.name
-        b.tvChannelCategory.text = ch.category.localizedName(b.root.context)
+
+        val epgNow = EpgRepository.getNowNext(ch).now?.title
+        b.tvChannelCategory.text = if (!epgNow.isNullOrBlank()) {
+            ctx.getString(R.string.epg_now, epgNow)
+        } else {
+            "${ch.category.localizedName(ctx)} • ${ch.language}"
+        }
 
         if (ch.resolutionHint.isNotBlank()) {
             b.tvResBadge.visibility = View.VISIBLE
@@ -56,7 +68,31 @@ class ChannelAdapter(
             b.tvResBadge.visibility = View.GONE
         }
 
-        b.ivFavorite.visibility = if (favorites.contains(ch.stableKey)) View.VISIBLE else View.GONE
+        when {
+            HealthRepository.isKnownDead(prefs, ch) -> {
+                b.tvStatusBadge.visibility = View.VISIBLE
+                b.tvStatusBadge.text = ctx.getString(R.string.badge_offline)
+            }
+            ch.isGeoBlocked -> {
+                b.tvStatusBadge.visibility = View.VISIBLE
+                b.tvStatusBadge.text = ctx.getString(R.string.badge_geo)
+            }
+            else -> b.tvStatusBadge.visibility = View.GONE
+        }
+
+        val favIdx = orderedFavorites.indexOf(ch.stableKey)
+        if (favIdx >= 0) {
+            b.ivFavorite.visibility = View.VISIBLE
+            if (favIdx < 10) {
+                b.tvFavRank.visibility = View.VISIBLE
+                b.tvFavRank.text = "#${favIdx + 1}"
+            } else {
+                b.tvFavRank.visibility = View.GONE
+            }
+        } else {
+            b.ivFavorite.visibility = View.GONE
+            b.tvFavRank.visibility = View.GONE
+        }
 
         LogoLoader.load(ch, b.ivLogo, b.tvLogoFallback)
 
@@ -84,7 +120,7 @@ class ChannelAdapter(
         b.cardRoot.setOnLongClickListener {
             val adapterPos = holder.bindingAdapterPosition
             if (adapterPos != RecyclerView.NO_POSITION) {
-                onToggleFavorite(channels[adapterPos])
+                onChannelActions(channels[adapterPos])
             }
             true
         }
@@ -97,7 +133,7 @@ class ChannelAdapter(
             ) {
                 val adapterPos = holder.bindingAdapterPosition
                 if (adapterPos != RecyclerView.NO_POSITION) {
-                    onToggleFavorite(channels[adapterPos])
+                    onChannelActions(channels[adapterPos])
                 }
                 true
             } else {

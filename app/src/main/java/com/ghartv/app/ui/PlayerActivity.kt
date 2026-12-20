@@ -1,19 +1,31 @@
 package com.ghartv.app.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Rational
+import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -30,7 +42,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -38,20 +52,26 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ghartv.app.R
+import com.ghartv.app.data.AspectMode
 import com.ghartv.app.data.Channel
 import com.ghartv.app.data.ChannelRepository
+import com.ghartv.app.data.EpgRepository
+import com.ghartv.app.data.HealthRepository
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.ActivityPlayerBinding
 import com.ghartv.app.util.LocaleHelper
 import com.ghartv.app.util.LogoLoader
 import com.ghartv.app.util.TimeFormat
+import com.ghartv.app.util.TvHomeChannels
 import com.ghartv.app.util.VoiceAction
 import com.ghartv.app.util.VoiceQueryMatcher
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 @OptIn(UnstableApi::class)
 class PlayerActivity : AppCompatActivity() {
@@ -59,6 +79,9 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var binding: ActivityPlayerBinding
     private lateinit var prefs: PrefsManager
     private lateinit var quickAdapter: QuickChannelAdapter
+    private lateinit var audioManager: AudioManager
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
@@ -71,15 +94,71 @@ class PlayerActivity : AppCompatActivity() {
     private var triedBackupKeys: MutableSet<String> = HashSet()
     private var useAlternateUserAgent: Boolean = false
     private var detectedHeight: Int = 0
+    private var autoSkipAttempts: Int = 0
+    private var lastZapDirection: Int = 1
+    private var networkLostDuringPlayback: Boolean = false
+
+    // Sleep timer state
+    private var sleepEndTimeMs: Long = 0L
+    private var sleepOneMinWarned: Boolean = false
+
+    // Touch gesture state
+    private var gestureStartX: Float = 0f
+    private var gestureStartY: Float = 0f
+    private var gestureMode: Int = GESTURE_NONE
+    private var gestureStartVolume: Int = 0
+    private var gestureStartBrightness: Float = 0.5f
 
     private val handler = Handler(Looper.getMainLooper())
     private var retryRunnable: Runnable? = null
     private val hideOsdRunnable = Runnable { hideOsd() }
     private val hideZapRunnable = Runnable { binding.zapBanner.visibility = View.GONE }
+    private val hideGestureHudRunnable = Runnable { binding.tvGestureHud.visibility = View.GONE }
     private val clockRunnable = object : Runnable {
         override fun run() {
             binding.tvPlayerClock.text = TimeFormat.nowTime()
+            updateSleepUi()
             handler.postDelayed(this, 15_000L)
+        }
+    }
+
+    private val sleepTickRunnable = object : Runnable {
+        override fun run() {
+            if (sleepEndTimeMs <= 0L) return
+            val remainingMs = sleepEndTimeMs - System.currentTimeMillis()
+            if (remainingMs <= 0L) {
+                sleepEndTimeMs = 0L
+                updateSleepUi()
+                Toast.makeText(
+                    this@PlayerActivity,
+                    getString(R.string.toast_sleep_finished),
+                    Toast.LENGTH_LONG
+                ).show()
+                player?.pause()
+                finish()
+                return
+            }
+            if (!sleepOneMinWarned && remainingMs <= 60_000L) {
+                sleepOneMinWarned = true
+                Toast.makeText(
+                    this@PlayerActivity,
+                    getString(R.string.toast_sleep_one_min),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            updateSleepUi()
+            handler.postDelayed(this, 10_000L)
+        }
+    }
+
+    private val statsTickRunnable = object : Runnable {
+        override fun run() {
+            if (!prefs.showStatsOverlay || isFinishing || isDestroyed) {
+                binding.tvStatsOverlay.visibility = View.GONE
+                return
+            }
+            updateStatsOverlay()
+            handler.postDelayed(this, 1_000L)
         }
     }
 
@@ -131,6 +210,9 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         prefs = PrefsManager(this)
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+
         playlist = activePlaylist.ifEmpty { ChannelRepository.getCurrentChannels() }
         if (playlist.isEmpty()) {
             finish()
@@ -143,8 +225,11 @@ class PlayerActivity : AppCompatActivity() {
 
         setupDrawer()
         setupControls()
+        setupTouchGestures()
         setupQualityOptions()
+        setupSleepOptions()
         initPlayer()
+        applyAspectMode(prefs.aspectMode, showToast = false)
         playChannel(currentIndex, showZap = false)
     }
 
@@ -152,6 +237,15 @@ class PlayerActivity : AppCompatActivity() {
         super.onResume()
         hideSystemUi()
         handler.post(clockRunnable)
+        registerNetworkCallback()
+        if (prefs.showStatsOverlay) {
+            handler.removeCallbacks(statsTickRunnable)
+            handler.post(statsTickRunnable)
+        }
+        if (sleepEndTimeMs > 0L) {
+            handler.removeCallbacks(sleepTickRunnable)
+            handler.post(sleepTickRunnable)
+        }
         if (player == null && playlist.isNotEmpty()) {
             initPlayer()
             playChannel(currentIndex, showZap = false)
@@ -163,9 +257,123 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(hideOsdRunnable)
         handler.removeCallbacks(hideZapRunnable)
+        handler.removeCallbacks(hideGestureHudRunnable)
         handler.removeCallbacks(numberTuneRunnable)
+        handler.removeCallbacks(statsTickRunnable)
+        handler.removeCallbacks(sleepTickRunnable)
         cancelPendingRetry()
-        releasePlayer()
+        unregisterNetworkCallback()
+
+        val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
+        if (!inPip) {
+            releasePlayer()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // If user dismissed PiP window, release resources cleanly
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) {
+            releasePlayer()
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (prefs.enablePipOnLeave &&
+            !TvHomeChannels.isAndroidTv(this) &&
+            player?.isPlaying == true
+        ) {
+            enterPipMode(showErrorIfUnsupported = false)
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) {
+            hideOsd()
+            closeAllSidePanels()
+            binding.zapBanner.visibility = View.GONE
+            binding.tvStatsOverlay.visibility = View.GONE
+            binding.tvGestureHud.visibility = View.GONE
+        } else {
+            hideSystemUi()
+            if (prefs.showStatsOverlay) handler.post(statsTickRunnable)
+        }
+    }
+
+    private fun enterPipMode(showErrorIfUnsupported: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
+            try {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+                return
+            } catch (_: Throwable) {
+            }
+        }
+        if (showErrorIfUnsupported) {
+            Toast.makeText(this, getString(R.string.toast_pip_unavailable), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun registerNetworkCallback() {
+        val cm = connectivityManager ?: return
+        if (networkCallback != null) return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) {
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    networkLostDuringPlayback = true
+                    binding.loadingOverlay.visibility = View.VISIBLE
+                    binding.tvLoadingText.text = getString(R.string.network_lost_reconnecting)
+                }
+            }
+
+            override fun onAvailable(network: Network) {
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (networkLostDuringPlayback) {
+                        networkLostDuringPlayback = false
+                        Toast.makeText(
+                            this@PlayerActivity,
+                            getString(R.string.network_restored),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        playChannel(currentIndex, showZap = false)
+                    }
+                }
+            }
+        }
+        networkCallback = callback
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                cm.registerDefaultNetworkCallback(callback)
+            } else {
+                val req = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
+                cm.registerNetworkCallback(req, callback)
+            }
+        } catch (_: Throwable) {
+            networkCallback = null
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        val cm = connectivityManager ?: return
+        val cb = networkCallback ?: return
+        try {
+            cm.unregisterNetworkCallback(cb)
+        } catch (_: Throwable) {
+        }
+        networkCallback = null
     }
 
     private fun cancelPendingRetry() {
@@ -186,14 +394,8 @@ class PlayerActivity : AppCompatActivity() {
         val selector = DefaultTrackSelector(this)
         trackSelector = selector
 
-        // Balanced buffer settings for smooth live TV on 1GB RAM Mi TV 4A
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                /* minBufferMs = */ 12_000,
-                /* maxBufferMs = */ 35_000,
-                /* bufferForPlaybackMs = */ 2_000,
-                /* bufferForPlaybackAfterRebufferMs = */ 4_000
-            )
+            .setBufferDurationsMs(12_000, 35_000, 2_000, 4_000)
             .build()
 
         val exo = ExoPlayer.Builder(this)
@@ -213,15 +415,17 @@ class PlayerActivity : AppCompatActivity() {
                         binding.loadingOverlay.visibility = View.GONE
                         binding.errorOverlay.visibility = View.GONE
                         autoRetriedForCurrent = false
+                        autoSkipAttempts = 0
+                        networkLostDuringPlayback = false
+                        prefs.recordSuccess(currentChannel().stableKey)
                         updateQualityLabels()
                     }
                     Player.STATE_ENDED -> {
-                        // Live stream closed unexpectedly — retry once
                         if (!autoRetriedForCurrent) {
                             autoRetriedForCurrent = true
                             playChannel(currentIndex, showZap = false, resetRetry = false)
                         } else {
-                            showError(getString(R.string.error_ended))
+                            handleStreamFailed(getString(R.string.error_ended))
                         }
                     }
                     Player.STATE_IDLE -> Unit
@@ -243,11 +447,9 @@ class PlayerActivity : AppCompatActivity() {
                 val backup = findUntriedSiblingBackup(currentChannel())
                 val isHttpDead = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
 
-                // If a channel returns 404/403 or already failed once, try a sibling HD/SD stream first!
                 if ((isHttpDead || autoRetriedForCurrent) && backup != null) {
-                    val backupUrlKey = backup.streamUrl
                     triedBackupKeys.add(currentChannel().streamUrl)
-                    triedBackupKeys.add(backupUrlKey)
+                    triedBackupKeys.add(backup.streamUrl)
                     autoRetriedForCurrent = true
                     useAlternateUserAgent = false
 
@@ -290,7 +492,7 @@ class PlayerActivity : AppCompatActivity() {
                             getString(R.string.error_http)
                         else -> getString(R.string.channel_error_hint)
                     }
-                    showError(reason)
+                    handleStreamFailed(reason)
                 }
             }
         })
@@ -300,6 +502,37 @@ class PlayerActivity : AppCompatActivity() {
         applyQualityMode(prefs.qualityMode, showToast = false)
         attachLoudnessEnhancer(exo.audioSessionId)
         updateBoostButtonLabel()
+    }
+
+    private fun handleStreamFailed(reason: String) {
+        val failedCh = currentChannel()
+        prefs.recordFailure(failedCh.stableKey)
+
+        if (prefs.autoSkipOffline && autoSkipAttempts < MAX_AUTO_SKIP_ATTEMPTS && playlist.size > 1) {
+            autoSkipAttempts++
+            val nextIdx = findNextHealthyIndex(currentIndex, lastZapDirection)
+            Toast.makeText(
+                this,
+                getString(R.string.toast_auto_skipping, failedCh.name),
+                Toast.LENGTH_SHORT
+            ).show()
+            playChannel(nextIdx, showZap = true, resetRetry = true)
+            return
+        }
+        autoSkipAttempts = 0
+        showError(reason)
+    }
+
+    private fun findNextHealthyIndex(fromIdx: Int, direction: Int): Int {
+        val dir = if (direction >= 0) 1 else -1
+        for (step in 1..playlist.size) {
+            val candidateIdx = ((fromIdx + step * dir) % playlist.size + playlist.size) % playlist.size
+            if (!HealthRepository.isKnownDead(prefs, playlist[candidateIdx])) {
+                return candidateIdx
+            }
+        }
+        Toast.makeText(this, getString(R.string.toast_all_offline), Toast.LENGTH_SHORT).show()
+        return ((fromIdx + dir) % playlist.size + playlist.size) % playlist.size
     }
 
     private fun attachLoudnessEnhancer(sessionId: Int) {
@@ -312,7 +545,6 @@ class PlayerActivity : AppCompatActivity() {
             enhancer.enabled = gainMb > 0
             loudnessEnhancer = enhancer
         } catch (_: Throwable) {
-            // Safe fallback on devices that disallow audio effects
         }
     }
 
@@ -370,9 +602,13 @@ class PlayerActivity : AppCompatActivity() {
     ) {
         if (playlist.isEmpty()) return
         cancelPendingRetry()
-        currentIndex = ((index % playlist.size) + playlist.size) % playlist.size
+        val wrapped = ((index % playlist.size) + playlist.size) % playlist.size
+        if (wrapped != currentIndex) {
+            lastZapDirection = if (index >= currentIndex) 1 else -1
+        }
+        currentIndex = wrapped
         val ch = currentChannel()
-        prefs.lastChannelKey = ch.stableKey
+        prefs.recordWatched(ch.stableKey)
         detectedHeight = 0
         if (resetRetry) {
             autoRetriedForCurrent = false
@@ -387,13 +623,34 @@ class PlayerActivity : AppCompatActivity() {
         binding.tvLoadingText.text = getString(R.string.loading_named, ch.name)
 
         updateOsdInfo(ch)
-        quickAdapter.updateState(currentIndex, prefs.getFavorites())
+        quickAdapter.updateState(currentIndex, prefs.getOrderedFavorites())
 
         if (showZap) {
             showZapBanner(ch)
         }
 
         playChannelDirect(ch)
+    }
+
+    private fun recallPreviousChannel() {
+        val prevKey = prefs.previousChannelKey
+        if (prevKey.isNullOrBlank()) {
+            Toast.makeText(this, getString(R.string.toast_no_prev_channel), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val idxInPlaylist = playlist.indexOfFirst { it.stableKey == prevKey }
+        if (idxInPlaylist >= 0) {
+            playChannel(idxInPlaylist, showZap = true)
+            return
+        }
+        val all = ChannelRepository.getCurrentChannels()
+        val allIdx = all.indexOfFirst { it.stableKey == prevKey }
+        if (allIdx >= 0) {
+            playlist = all
+            playChannel(allIdx, showZap = true)
+        } else {
+            Toast.makeText(this, getString(R.string.toast_no_prev_channel), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun playChannelDirect(ch: Channel) {
@@ -418,7 +675,6 @@ class PlayerActivity : AppCompatActivity() {
 
         val mediaSourceFactory = DefaultMediaSourceFactory(dsFactory)
         val itemBuilder = MediaItem.Builder().setUri(ch.streamUrl)
-        // Explicit HLS MIME hint helps CDNs serving .m3u8 as text/plain
         if (ch.streamUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
             itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
         }
@@ -466,6 +722,46 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyAspectMode(mode: AspectMode, showToast: Boolean) {
+        prefs.aspectMode = mode
+        binding.playerView.resizeMode = when (mode) {
+            AspectMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            AspectMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            AspectMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        }
+        binding.tvAspectBtnLabel.text = getString(R.string.btn_aspect, mode.localizedLabel(this))
+        if (showToast) {
+            Toast.makeText(
+                this,
+                getString(R.string.toast_aspect_set, mode.localizedLabel(this)),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun updateStatsOverlay() {
+        val exo = player ?: return
+        val videoFmt = exo.videoFormat
+        val audioFmt = exo.audioFormat
+        val res = if (videoFmt != null && videoFmt.height > 0) {
+            "${videoFmt.width}x${videoFmt.height}"
+        } else "—"
+        val bitrateKbps = if ((videoFmt?.bitrate ?: -1) > 0) "${videoFmt!!.bitrate / 1000} kbps" else "—"
+        val vCodec = videoFmt?.sampleMimeType?.substringAfter('/') ?: "—"
+        val aCodec = audioFmt?.sampleMimeType?.substringAfter('/') ?: "—"
+        val bufMs = (exo.bufferedPosition - exo.currentPosition).coerceAtLeast(0L)
+        val dropped = exo.videoDecoderCounters?.droppedBufferCount ?: 0
+        val boostDb = prefs.audioBoostMb / 100
+        val fails = prefs.getFailureCount(currentChannel().stableKey)
+
+        binding.tvStatsOverlay.visibility = View.VISIBLE
+        binding.tvStatsOverlay.text =
+            "RES: $res  BIT: $bitrateKbps\n" +
+            "V: $vCodec  A: $aCodec\n" +
+            "BUF: ${bufMs}ms  DROP: $dropped\n" +
+            "BOOST: +${boostDb}dB  ERR: $fails"
+    }
+
     private fun updateQualityLabels() {
         val mode = prefs.qualityMode
         val shortMode = mode.localizedShortLabel(this)
@@ -494,7 +790,7 @@ class PlayerActivity : AppCompatActivity() {
 
         val ch = currentChannel()
         val playingPart = if (actualText.isNotEmpty()) getString(R.string.playing_part, actualText) else ""
-        binding.tvOsdChannelMeta.text = "${ch.category.localizedName(this)}$playingPart"
+        binding.tvOsdChannelMeta.text = "${ch.category.localizedName(this)} • ${ch.language}$playingPart"
     }
 
     private fun updateOsdInfo(ch: Channel) {
@@ -502,6 +798,36 @@ class PlayerActivity : AppCompatActivity() {
         LogoLoader.load(ch, binding.ivOsdLogo, binding.tvOsdLogoFallback)
         updateFavoriteButton(ch)
         updateQualityLabels()
+        updateSleepUi()
+
+        val epg = EpgRepository.getNowNext(ch)
+        val epgText = buildString {
+            if (epg.now != null) append(getString(R.string.epg_now, epg.now.title))
+            if (epg.next != null) {
+                if (isNotEmpty()) append("   •   ")
+                append(getString(R.string.epg_next, epg.next.title))
+            }
+        }
+        if (epgText.isNotEmpty()) {
+            binding.tvOsdEpg.text = epgText
+            binding.tvOsdEpg.visibility = View.VISIBLE
+        } else {
+            binding.tvOsdEpg.visibility = View.GONE
+        }
+    }
+
+    private fun updateSleepUi() {
+        val remainingMs = (sleepEndTimeMs - System.currentTimeMillis()).coerceAtLeast(0L)
+        if (sleepEndTimeMs > 0L && remainingMs > 0L) {
+            val mins = ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            val txt = getString(R.string.btn_sleep_active, mins)
+            binding.tvSleepBtnLabel.text = txt
+            binding.tvOsdSleepBadge.text = txt
+            binding.tvOsdSleepBadge.visibility = View.VISIBLE
+        } else {
+            binding.tvSleepBtnLabel.text = getString(R.string.btn_sleep)
+            binding.tvOsdSleepBadge.visibility = View.GONE
+        }
     }
 
     private fun updateFavoriteButton(ch: Channel) {
@@ -522,10 +848,25 @@ class PlayerActivity : AppCompatActivity() {
     private fun showZapBanner(ch: Channel) {
         binding.tvZapNumber.text = ch.number.toString().padStart(2, '0')
         binding.tvZapName.text = ch.name
-        binding.tvZapMeta.text = "${ch.category.localizedName(this)}  •  ${prefs.qualityMode.localizedShortLabel(this)}"
+        binding.tvZapMeta.text =
+            "${ch.category.localizedName(this)} • ${ch.language} • ${prefs.qualityMode.localizedShortLabel(this)}"
+        val epgNow = EpgRepository.getNowNext(ch).now?.title
+        if (!epgNow.isNullOrBlank()) {
+            binding.tvZapEpg.text = getString(R.string.epg_now, epgNow)
+            binding.tvZapEpg.visibility = View.VISIBLE
+        } else {
+            binding.tvZapEpg.visibility = View.GONE
+        }
         binding.zapBanner.visibility = View.VISIBLE
         handler.removeCallbacks(hideZapRunnable)
         handler.postDelayed(hideZapRunnable, 3000L)
+    }
+
+    private fun showGestureHud(text: String) {
+        binding.tvGestureHud.text = text
+        binding.tvGestureHud.visibility = View.VISIBLE
+        handler.removeCallbacks(hideGestureHudRunnable)
+        handler.postDelayed(hideGestureHudRunnable, 1200L)
     }
 
     private fun showOsd(autoHide: Boolean = true) {
@@ -548,9 +889,23 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private fun closeAllSidePanels() {
+        binding.channelDrawer.visibility = View.GONE
+        binding.qualityPanel.visibility = View.GONE
+        binding.sleepPanel.visibility = View.GONE
+        binding.tracksPanel.visibility = View.GONE
+    }
+
+    private fun anySidePanelOpen(): Boolean {
+        return binding.channelDrawer.visibility == View.VISIBLE ||
+            binding.qualityPanel.visibility == View.VISIBLE ||
+            binding.sleepPanel.visibility == View.VISIBLE ||
+            binding.tracksPanel.visibility == View.VISIBLE
+    }
+
     private fun openDrawer() {
         hideOsd()
-        binding.qualityPanel.visibility = View.GONE
+        closeAllSidePanels()
         binding.channelDrawer.visibility = View.VISIBLE
         binding.etDrawerSearch.setText("")
         updateDrawerList("")
@@ -567,10 +922,11 @@ class PlayerActivity : AppCompatActivity() {
             if (q.isEmpty() ||
                 ch.name.lowercase().contains(q) ||
                 ch.category.matchesSearch(q) ||
+                ch.language.lowercase().contains(q) ||
                 ch.number.toString() == q
             ) idx to ch else null
         }
-        quickAdapter.submit(filtered, currentIndex, prefs.getFavorites())
+        quickAdapter.submit(filtered, currentIndex, prefs.getOrderedFavorites())
     }
 
     private fun closeDrawer() {
@@ -579,7 +935,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun openQualityPanel() {
         hideOsd()
-        binding.channelDrawer.visibility = View.GONE
+        closeAllSidePanels()
         binding.qualityPanel.visibility = View.VISIBLE
         setupQualityOptions()
         binding.qualityOptionsContainer.getChildAt(
@@ -591,10 +947,198 @@ class PlayerActivity : AppCompatActivity() {
         binding.qualityPanel.visibility = View.GONE
     }
 
+    private fun openSleepPanel() {
+        hideOsd()
+        closeAllSidePanels()
+        binding.sleepPanel.visibility = View.VISIBLE
+        setupSleepOptions()
+        binding.sleepOptionsContainer.getChildAt(0)?.requestFocus()
+    }
+
+    private fun setupSleepOptions() {
+        val container = binding.sleepOptionsContainer
+        container.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+        val options = listOf(0, 15, 30, 60, 90)
+        val activeColor = ContextCompat.getColor(this, R.color.accent_focus)
+        val whiteColor = ContextCompat.getColor(this, R.color.text_primary)
+        val darkColor = ContextCompat.getColor(this, R.color.text_dark)
+        val active = sleepEndTimeMs > System.currentTimeMillis()
+
+        for (mins in options) {
+            val row = inflater.inflate(R.layout.item_option_row, container, false)
+            val tvTitle = row.findViewById<TextView>(R.id.tvOptionTitle)
+            val tvBadge = row.findViewById<TextView>(R.id.tvOptionBadge)
+            tvTitle.text = if (mins == 0) getString(R.string.sleep_off) else getString(R.string.sleep_minutes, mins)
+            val isOffSelected = mins == 0 && !active
+            row.isSelected = isOffSelected
+            tvBadge.visibility = if (isOffSelected) View.VISIBLE else View.GONE
+            tvTitle.setTextColor(if (isOffSelected) activeColor else whiteColor)
+
+            row.setOnFocusChangeListener { _, hasFocus ->
+                tvTitle.setTextColor(if (hasFocus) darkColor else if (row.isSelected) activeColor else whiteColor)
+            }
+            row.setOnClickListener {
+                handler.removeCallbacks(sleepTickRunnable)
+                sleepOneMinWarned = false
+                if (mins == 0) {
+                    sleepEndTimeMs = 0L
+                    Toast.makeText(this, getString(R.string.toast_sleep_cancelled), Toast.LENGTH_SHORT).show()
+                } else {
+                    sleepEndTimeMs = System.currentTimeMillis() + mins * 60_000L
+                    handler.postDelayed(sleepTickRunnable, 10_000L)
+                    Toast.makeText(this, getString(R.string.toast_sleep_set, mins), Toast.LENGTH_SHORT).show()
+                }
+                updateSleepUi()
+                closeAllSidePanels()
+            }
+            container.addView(row)
+        }
+    }
+
+    private fun openTracksPanel() {
+        hideOsd()
+        closeAllSidePanels()
+        populateTracksPanel()
+        binding.tracksPanel.visibility = View.VISIBLE
+        binding.audioTracksContainer.getChildAt(0)?.requestFocus()
+    }
+
+    private fun populateTracksPanel() {
+        val exo = player ?: return
+        val selector = trackSelector ?: return
+        val inflater = LayoutInflater.from(this)
+        val audioBox = binding.audioTracksContainer
+        val subBox = binding.subTracksContainer
+        audioBox.removeAllViews()
+        subBox.removeAllViews()
+
+        val activeColor = ContextCompat.getColor(this, R.color.accent_focus)
+        val whiteColor = ContextCompat.getColor(this, R.color.text_primary)
+        val darkColor = ContextCompat.getColor(this, R.color.text_dark)
+
+        fun addRow(
+            parent: ViewGroup,
+            title: String,
+            selected: Boolean,
+            onClick: () -> Unit
+        ) {
+            val row = inflater.inflate(R.layout.item_option_row, parent, false)
+            val tvTitle = row.findViewById<TextView>(R.id.tvOptionTitle)
+            val tvBadge = row.findViewById<TextView>(R.id.tvOptionBadge)
+            tvTitle.text = title
+            row.isSelected = selected
+            tvBadge.visibility = if (selected) View.VISIBLE else View.GONE
+            tvTitle.setTextColor(if (selected) activeColor else whiteColor)
+            row.setOnFocusChangeListener { _, hasFocus ->
+                tvTitle.setTextColor(if (hasFocus) darkColor else if (selected) activeColor else whiteColor)
+            }
+            row.setOnClickListener {
+                onClick()
+                closeAllSidePanels()
+            }
+            parent.addView(row)
+        }
+
+        val currentParams = selector.parameters
+        val audioGroups = exo.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+        val textGroups = exo.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+
+        // Audio tracks
+        addRow(
+            audioBox,
+            getString(R.string.tracks_auto_default),
+            !currentParams.overrides.values.any { it.type == C.TRACK_TYPE_AUDIO }
+        ) {
+            selector.setParameters(
+                selector.buildUponParameters().clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
+            )
+            Toast.makeText(
+                this,
+                getString(R.string.toast_track_selected, getString(R.string.tracks_auto_default)),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        var audioCount = 0
+        for (group in audioGroups) {
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                val fmt = group.getTrackFormat(i)
+                val label = fmt.label?.takeIf { it.isNotBlank() }
+                    ?: fmt.language?.uppercase()?.takeIf { it.isNotBlank() }
+                    ?: "Audio ${audioCount + 1}"
+                val channels = if (fmt.channelCount > 0) " (${fmt.channelCount}ch)" else ""
+                val display = "$label$channels"
+                val isSelected = group.isTrackSelected(i) &&
+                    currentParams.overrides.values.any { it.type == C.TRACK_TYPE_AUDIO }
+                addRow(audioBox, display, isSelected) {
+                    selector.setParameters(
+                        selector.buildUponParameters()
+                            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                            .addOverride(TrackSelectionOverride(group.mediaTrackGroup, listOf(i)))
+                            .build()
+                    )
+                    Toast.makeText(this, getString(R.string.toast_track_selected, display), Toast.LENGTH_SHORT).show()
+                }
+                audioCount++
+            }
+        }
+
+        // Subtitle / CC tracks
+        val subDisabled = currentParams.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+        addRow(subBox, getString(R.string.tracks_sub_off), subDisabled || textGroups.isEmpty()) {
+            selector.setParameters(
+                selector.buildUponParameters()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build()
+            )
+            Toast.makeText(
+                this,
+                getString(R.string.toast_track_selected, getString(R.string.tracks_sub_off)),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        var subCount = 0
+        for (group in textGroups) {
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                val fmt = group.getTrackFormat(i)
+                val display = fmt.label?.takeIf { it.isNotBlank() }
+                    ?: fmt.language?.uppercase()?.takeIf { it.isNotBlank() }
+                    ?: "CC ${subCount + 1}"
+                val isSelected = !subDisabled && group.isTrackSelected(i)
+                addRow(subBox, display, isSelected) {
+                    selector.setParameters(
+                        selector.buildUponParameters()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                            .addOverride(TrackSelectionOverride(group.mediaTrackGroup, listOf(i)))
+                            .build()
+                    )
+                    Toast.makeText(this, getString(R.string.toast_track_selected, display), Toast.LENGTH_SHORT).show()
+                }
+                subCount++
+            }
+        }
+
+        if (audioCount == 0 && subCount == 0) {
+            val emptyTv = TextView(this).apply {
+                text = getString(R.string.tracks_none)
+                setTextColor(ContextCompat.getColor(this@PlayerActivity, R.color.text_muted))
+                textSize = 12f
+                setPadding(4, 6, 4, 4)
+            }
+            subBox.addView(emptyTv)
+        }
+    }
+
     private fun setupDrawer() {
         quickAdapter = QuickChannelAdapter(
             items = playlist.mapIndexed { idx, ch -> idx to ch },
-            favorites = prefs.getFavorites(),
+            orderedFavorites = prefs.getOrderedFavorites(),
             activePlaylistIndex = currentIndex,
             onPick = { pickedIdx ->
                 closeDrawer()
@@ -614,6 +1158,109 @@ class PlayerActivity : AppCompatActivity() {
         })
 
         binding.btnDrawerVoice.setOnClickListener { startVoiceSearch() }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupTouchGestures() {
+        val gestureDetector = GestureDetector(
+            this,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                    if (anySidePanelOpen()) {
+                        closeAllSidePanels()
+                    } else if (binding.osdOverlay.visibility == View.VISIBLE) {
+                        hideOsd()
+                    } else {
+                        showOsd()
+                    }
+                    return true
+                }
+
+                override fun onDoubleTap(e: MotionEvent): Boolean {
+                    toggleMute()
+                    showGestureHud(
+                        getString(if (isMuted) R.string.gesture_muted else R.string.gesture_unmuted)
+                    )
+                    return true
+                }
+            }
+        )
+
+        val density = resources.displayMetrics.density
+        val dragThreshold = 18f * density
+        val zapThreshold = 90f * density
+
+        binding.playerView.setOnTouchListener { _, event ->
+            gestureDetector.onTouchEvent(event)
+            if (anySidePanelOpen()) return@setOnTouchListener true
+
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    gestureStartX = event.x
+                    gestureStartY = event.y
+                    gestureMode = GESTURE_NONE
+                    gestureStartVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    gestureStartBrightness = window.attributes.screenBrightness.let {
+                        if (it < 0f) 0.5f else it
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.x - gestureStartX
+                    val dy = gestureStartY - event.y // upward = positive
+                    if (gestureMode == GESTURE_NONE) {
+                        if (abs(dy) > dragThreshold && abs(dy) > abs(dx)) {
+                            gestureMode = if (gestureStartX < binding.playerView.width / 2f) {
+                                GESTURE_BRIGHTNESS
+                            } else {
+                                GESTURE_VOLUME
+                            }
+                        } else if (abs(dx) > dragThreshold && abs(dx) > abs(dy)) {
+                            gestureMode = GESTURE_SWIPE_ZAP
+                        }
+                    }
+
+                    val height = binding.playerView.height.coerceAtLeast(1)
+                    when (gestureMode) {
+                        GESTURE_BRIGHTNESS -> {
+                            val delta = dy / (height * 0.65f)
+                            val newBright = (gestureStartBrightness + delta).coerceIn(0.05f, 1.0f)
+                            val lp = window.attributes
+                            lp.screenBrightness = newBright
+                            window.attributes = lp
+                            showGestureHud(getString(R.string.gesture_brightness, (newBright * 100).toInt()))
+                        }
+                        GESTURE_VOLUME -> {
+                            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                            val deltaVol = ((dy / (height * 0.65f)) * maxVol).toInt()
+                            val newVol = (gestureStartVolume + deltaVol).coerceIn(0, maxVol)
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                            val pct = ((newVol.toFloat() / maxVol) * 100).toInt()
+                            showGestureHud(getString(R.string.gesture_volume, pct))
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (gestureMode == GESTURE_SWIPE_ZAP) {
+                        val dx = event.x - gestureStartX
+                        if (dx < -zapThreshold) {
+                            playChannel(currentIndex + 1, showZap = true)
+                        } else if (dx > zapThreshold) {
+                            playChannel(currentIndex - 1, showZap = true)
+                        }
+                    }
+                    gestureMode = GESTURE_NONE
+                }
+            }
+            true
+        }
+    }
+
+    private fun toggleMute() {
+        isMuted = !isMuted
+        player?.volume = if (isMuted) 0f else 1f
+        binding.btnMute.setImageResource(
+            if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
+        )
     }
 
     private fun startVoiceSearch() {
@@ -721,11 +1368,7 @@ class PlayerActivity : AppCompatActivity() {
             scheduleOsdHide()
         }
         binding.btnMute.setOnClickListener {
-            isMuted = !isMuted
-            player?.volume = if (isMuted) 0f else 1f
-            binding.btnMute.setImageResource(
-                if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
-            )
+            toggleMute()
             scheduleOsdHide()
         }
         binding.btnAudioBoost.setOnClickListener {
@@ -752,11 +1395,35 @@ class PlayerActivity : AppCompatActivity() {
             playChannel(currentIndex, showZap = false)
             scheduleOsdHide()
         }
+        binding.btnRecallChannel.setOnClickListener {
+            recallPreviousChannel()
+            scheduleOsdHide()
+        }
+        binding.btnAspectRatio.setOnClickListener {
+            val modes = AspectMode.entries
+            val next = modes[(modes.indexOf(prefs.aspectMode) + 1) % modes.size]
+            applyAspectMode(next, showToast = true)
+            scheduleOsdHide()
+        }
+        binding.btnSleepTimer.setOnClickListener { openSleepPanel() }
+        binding.btnTracks.setOnClickListener { openTracksPanel() }
+        binding.btnToggleStats.setOnClickListener {
+            prefs.showStatsOverlay = !prefs.showStatsOverlay
+            handler.removeCallbacks(statsTickRunnable)
+            if (prefs.showStatsOverlay) {
+                handler.post(statsTickRunnable)
+            } else {
+                binding.tvStatsOverlay.visibility = View.GONE
+            }
+            scheduleOsdHide()
+        }
+        binding.btnPip.setOnClickListener {
+            enterPipMode(showErrorIfUnsupported = true)
+        }
 
         binding.btnErrorRetry.setOnClickListener { playChannel(currentIndex, showZap = false) }
         binding.btnErrorNext.setOnClickListener { playChannel(currentIndex + 1, showZap = true) }
 
-        // High-contrast dark text & icons when amber focus ring lights up
         val darkColor = ContextCompat.getColor(this, R.color.text_dark)
         val whiteColor = ContextCompat.getColor(this, R.color.text_primary)
         val tintFocusGroup: (ViewGroup) -> Unit = { group ->
@@ -780,7 +1447,13 @@ class PlayerActivity : AppCompatActivity() {
             binding.btnNextChannel,
             binding.btnOpenChannels,
             binding.btnOpenQuality,
-            binding.btnToggleFavorite
+            binding.btnToggleFavorite,
+            binding.btnRecallChannel,
+            binding.btnAspectRatio,
+            binding.btnSleepTimer,
+            binding.btnTracks,
+            binding.btnToggleStats,
+            binding.btnPip
         ).forEach(tintFocusGroup)
 
         binding.btnMute.setOnFocusChangeListener { _, hasFocus ->
@@ -800,19 +1473,6 @@ class PlayerActivity : AppCompatActivity() {
         }
         binding.btnErrorNext.setOnFocusChangeListener { _, hasFocus ->
             binding.btnErrorNext.setTextColor(if (hasFocus) darkColor else whiteColor)
-        }
-
-        // Clicking screen (mouse/touch in emulator) toggles OSD
-        binding.playerView.setOnClickListener {
-            if (binding.channelDrawer.visibility == View.VISIBLE) {
-                closeDrawer()
-            } else if (binding.qualityPanel.visibility == View.VISIBLE) {
-                closeQualityPanel()
-            } else if (binding.osdOverlay.visibility == View.VISIBLE) {
-                hideOsd()
-            } else {
-                showOsd()
-            }
         }
     }
 
@@ -847,11 +1507,27 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun tuneByChannelNumber(number: Int) {
+        if (prefs.dialFavoritesFirst && number in 1..10) {
+            val favKey = prefs.getOrderedFavorites().getOrNull(number - 1)
+            if (favKey != null) {
+                val all = ChannelRepository.getCurrentChannels().ifEmpty { playlist }
+                val idx = playlist.indexOfFirst { it.stableKey == favKey }
+                if (idx >= 0) {
+                    playChannel(idx, showZap = true)
+                    return
+                }
+                val allIdx = all.indexOfFirst { it.stableKey == favKey }
+                if (allIdx >= 0) {
+                    playlist = all
+                    playChannel(allIdx, showZap = true)
+                    return
+                }
+            }
+        }
         val idx = playlist.indexOfFirst { it.number == number }
         if (idx >= 0) {
             playChannel(idx, showZap = true)
         } else {
-            // Try global channel list if user typed a number from another category
             val all = ChannelRepository.getCurrentChannels()
             val allIdx = all.indexOfFirst { it.number == number }
             if (allIdx >= 0) {
@@ -867,11 +1543,9 @@ class PlayerActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
             val osdOpen = binding.osdOverlay.visibility == View.VISIBLE
-            val drawerOpen = binding.channelDrawer.visibility == View.VISIBLE
-            val qualityOpen = binding.qualityPanel.visibility == View.VISIBLE
+            val sidePanelOpen = anySidePanelOpen()
             val errorOpen = binding.errorOverlay.visibility == View.VISIBLE
 
-            // Always allow hardware Channel Up/Down zapping even if OSD/error is showing
             when (keyCode) {
                 KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_MEDIA_NEXT -> {
                     playChannel(currentIndex + 1, showZap = true)
@@ -881,16 +1555,16 @@ class PlayerActivity : AppCompatActivity() {
                     playChannel(currentIndex - 1, showZap = true)
                     return true
                 }
+                KeyEvent.KEYCODE_LAST_CHANNEL -> {
+                    recallPreviousChannel()
+                    return true
+                }
                 KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> {
                     if (osdOpen) hideOsd() else showOsd()
                     return true
                 }
                 KeyEvent.KEYCODE_VOLUME_MUTE -> {
-                    isMuted = !isMuted
-                    player?.volume = if (isMuted) 0f else 1f
-                    binding.btnMute.setImageResource(
-                        if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
-                    )
+                    toggleMute()
                     return true
                 }
                 KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_SEARCH -> {
@@ -899,7 +1573,6 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
 
-            // Direct 0-9 channel number entry (skip when typing inside drawer search box)
             val inDrawerSearch = currentFocus is android.widget.EditText
             if (!inDrawerSearch && keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
                 val digit = keyCode - KeyEvent.KEYCODE_0
@@ -911,15 +1584,13 @@ class PlayerActivity : AppCompatActivity() {
                 return true
             }
 
-            // Confirm pending number immediately on OK
             if (numberBuffer.isNotEmpty() && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
                 handler.removeCallbacks(numberTuneRunnable)
                 numberTuneRunnable.run()
                 return true
             }
 
-            // When OSD, Drawer, Quality panel, and Error overlay are all closed -> effortless TV remote mode!
-            if (!osdOpen && !drawerOpen && !qualityOpen && !errorOpen) {
+            if (!osdOpen && !sidePanelOpen && !errorOpen) {
                 when (keyCode) {
                     KeyEvent.KEYCODE_DPAD_UP -> {
                         playChannel(currentIndex + 1, showZap = true)
@@ -943,7 +1614,6 @@ class PlayerActivity : AppCompatActivity() {
                     }
                 }
             } else if (osdOpen) {
-                // Keep OSD alive while navigating controls
                 scheduleOsdHide()
             } else if (errorOpen && (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN)) {
                 playChannel(if (keyCode == KeyEvent.KEYCODE_DPAD_UP) currentIndex + 1 else currentIndex - 1, showZap = true)
@@ -959,8 +1629,7 @@ class PlayerActivity : AppCompatActivity() {
         numberBuffer.clear()
         binding.tvNumberEntry.visibility = View.GONE
         when {
-            binding.channelDrawer.visibility == View.VISIBLE -> closeDrawer()
-            binding.qualityPanel.visibility == View.VISIBLE -> closeQualityPanel()
+            anySidePanelOpen() -> closeAllSidePanels()
             binding.osdOverlay.visibility == View.VISIBLE -> hideOsd()
             else -> super.onBackPressed()
         }
@@ -970,10 +1639,15 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_INDEX = "extra_index"
         const val EXTRA_LIST_TITLE = "extra_list_title"
 
+        private const val MAX_AUTO_SKIP_ATTEMPTS = 6
+        private const val GESTURE_NONE = 0
+        private const val GESTURE_BRIGHTNESS = 1
+        private const val GESTURE_VOLUME = 2
+        private const val GESTURE_SWIPE_ZAP = 3
+
         @Volatile
         var activePlaylist: List<Channel> = emptyList()
 
-        // Shared across zaps & player restarts to save RAM and reuse TCP/TLS connections
         private val sharedHttpClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)

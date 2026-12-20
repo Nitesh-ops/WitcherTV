@@ -37,6 +37,24 @@ enum class QualityMode(
 }
 
 /**
+ * Player screen aspect ratio / resize mode.
+ */
+enum class AspectMode(
+    val id: String,
+    @StringRes val labelRes: Int
+) {
+    FIT("fit", R.string.aspect_fit),
+    FILL("fill", R.string.aspect_fill),
+    ZOOM("zoom", R.string.aspect_zoom);
+
+    fun localizedLabel(context: Context): String = context.getString(labelRes)
+
+    companion object {
+        fun fromId(id: String?): AspectMode = entries.firstOrNull { it.id == id } ?: FIT
+    }
+}
+
+/**
  * Parent-friendly Indian TV categories shown along the top strip.
  */
 enum class ChannelCategory(
@@ -63,7 +81,38 @@ enum class ChannelCategory(
         return displayName.lowercase().contains(queryLower) ||
             hindiName.lowercase().contains(queryLower)
     }
+
+    companion object {
+        /** Categories that can be hidden via parental controls. */
+        val hideableCategories: List<ChannelCategory> = entries.filter {
+            it != ALL && it != FAVORITES
+        }
+    }
 }
+
+/**
+ * Named M3U playlist profile (supports multiple playlists).
+ */
+data class PlaylistProfile(
+    val id: String,
+    val name: String,
+    val url: String
+)
+
+/**
+ * Lightweight Now / Next program info from XMLTV EPG feed.
+ */
+data class EpgProgram(
+    val channelId: String,
+    val title: String,
+    val startMs: Long,
+    val endMs: Long
+)
+
+data class NowNextEpg(
+    val now: EpgProgram?,
+    val next: EpgProgram?
+)
 
 data class Channel(
     val number: Int,
@@ -77,9 +126,10 @@ data class Channel(
     val userAgent: String? = null,
     val referrer: String? = null,
     val isGeoBlocked: Boolean = false,
-    val isNot24x7: Boolean = false
+    val isNot24x7: Boolean = false,
+    val language: String = "Other"
 ) {
-    /** Stable key for Favorites and Last Watched persistence */
+    /** Stable key for Favorites, Recent, Failure tracking, and Last Watched persistence */
     val stableKey: String
         get() = if (id.isNotBlank()) id else streamUrl
 

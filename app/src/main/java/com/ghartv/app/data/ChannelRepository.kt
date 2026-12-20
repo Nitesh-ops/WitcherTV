@@ -10,7 +10,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Loads channels instantaneously from local cache (or bundled default_channels.m3u),
+ * Loads channels instantaneously from local cache (per active playlist URL) or bundled default_channels.m3u,
  * and refreshes the latest playlist from the configured URL in the background.
  */
 object ChannelRepository {
@@ -20,6 +20,9 @@ object ChannelRepository {
 
     @Volatile
     private var memoryChannels: List<Channel> = emptyList()
+
+    @Volatile
+    private var memoryPlaylistUrl: String? = null
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -32,18 +35,36 @@ object ChannelRepository {
 
     fun getCurrentChannels(): List<Channel> = memoryChannels
 
-    suspend fun loadInitialChannels(context: Context): List<Channel> = withContext(Dispatchers.IO) {
-        if (memoryChannels.isNotEmpty()) return@withContext memoryChannels
+    private fun cacheFileFor(context: Context, url: String): File {
+        return if (url == PrefsManager.DEFAULT_PLAYLIST_URL) {
+            File(context.filesDir, CACHE_FILE)
+        } else {
+            val hash = url.hashCode().toUInt().toString(16)
+            File(context.filesDir, "playlist_cache_$hash.m3u")
+        }
+    }
 
-        val cacheFile = File(context.filesDir, CACHE_FILE)
+    suspend fun loadInitialChannels(context: Context): List<Channel> = withContext(Dispatchers.IO) {
+        val activeUrl = PrefsManager(context).playlistUrl
+        if (memoryChannels.isNotEmpty() && memoryPlaylistUrl == activeUrl) {
+            return@withContext memoryChannels
+        }
+
+        val cacheFile = cacheFileFor(context, activeUrl)
         val rawText = if (cacheFile.exists() && cacheFile.length() > 100L) {
             runCatching { cacheFile.readText(Charsets.UTF_8) }.getOrNull()
         } else {
             null
-        } ?: readBundledPlaylist(context)
+        } ?: if (activeUrl == PrefsManager.DEFAULT_PLAYLIST_URL) {
+            readBundledPlaylist(context)
+        } else {
+            // Fall back to bundled list until custom playlist downloads
+            readBundledPlaylist(context)
+        }
 
         val parsed = M3uParser.parse(rawText)
         memoryChannels = parsed
+        memoryPlaylistUrl = activeUrl
         parsed
     }
 
@@ -57,7 +78,7 @@ object ChannelRepository {
             runCatching {
                 val request = Request.Builder()
                     .url(url)
-                    .header("User-Agent", "WitcherTV/1.0 (Android TV)")
+                    .header("User-Agent", "WitcherTV/1.1 (Android TV)")
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->
@@ -73,19 +94,22 @@ object ChannelRepository {
                         error("No playable channels found in playlist")
                     }
 
-                    val cacheFile = File(context.filesDir, CACHE_FILE)
+                    val cacheFile = cacheFileFor(context, url)
                     cacheFile.writeText(body, Charsets.UTF_8)
                     PrefsManager(context).lastSyncTimeMs = System.currentTimeMillis()
                     memoryChannels = parsed
+                    memoryPlaylistUrl = url
                     parsed
                 }
             }
         }
 
     fun clearCache(context: Context) {
-        val cacheFile = File(context.filesDir, CACHE_FILE)
+        val activeUrl = PrefsManager(context).playlistUrl
+        val cacheFile = cacheFileFor(context, activeUrl)
         if (cacheFile.exists()) cacheFile.delete()
         memoryChannels = emptyList()
+        memoryPlaylistUrl = null
     }
 
     private fun readBundledPlaylist(context: Context): String {

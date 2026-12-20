@@ -163,4 +163,116 @@
     <string name="btn_retry_download">Retry Download</string>
     <string name="toast_logos_cleared">Logo cache cleared! Fresh logos will load.</string>
     <string name="toast_download_failed">Update download failed: %1$s</string>
+
+    <!-- New Features: Language Filter, Recent, Dead/Geo, Recall, Sleep, Aspect, Tracks, Stats, PiP, Parental, Playlists, EPG, Backup -->
+    <string name="lang_filter_all">All Languages</string>
+    <string name="lang_filter_label">Lang: %1$s</string>
+    <string name="recent_heading">Recently Watched</string>
+    <string name="badge_geo">GEO</string>
+    <string name="badge_offline">OFF</string>
+    <string name="btn_hide_geo_dead">Filter: %1$s</string>
+    <string name="filter_all_shown">All</string>
+    <string name="filter_clean">Clean</string>
+
+    <string name="btn_recall">Recall</string>
+    <string name="toast_no_prev_channel">No previous channel yet</string>
+    <string name="btn_aspect">Fit: %1$s</string>
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="aspect_zoom">Zoom</string>
+    <string name="toast_aspect_set">Screen fit: %1$s</string>
+
+    <string name="btn_sleep">Sleep</string>
+    <string name="btn_sleep_active">Sleep: %1$dm</string>
+    <string name="sleep_panel_title">Sleep Timer</string>
+    <string name="sleep_panel_desc">Automatically pause &amp; exit WitcherTV</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_minutes">%1$d min</string>
+    <string name="toast_sleep_set">Sleep timer set for %1$d minutes</string>
+    <string name="toast_sleep_cancelled">Sleep timer turned off</string>
+    <string name="toast_sleep_one_min">Sleep timer: stopping in 1 minute</string>
+    <string name="toast_sleep_finished">Sleep timer ended — goodnight!</string>
+
+    <string name="btn_tracks">Audio/CC</string>
+    <string name="tracks_panel_title">Audio &amp; Subtitles</string>
+    <string name="tracks_audio_heading">AUDIO TRACKS</string>
+    <string name="tracks_sub_heading">SUBTITLES / CC</string>
+    <string name="tracks_auto_default">Default (Auto)</string>
+    <string name="tracks_sub_off">Off</string>
+    <string name="tracks_none">No alternate tracks in this stream</string>
+    <string name="toast_track_selected">Selected: %1$s</string>
+
+    <string name="btn_stats">Stats</string>
+    <string name="btn_pip">PiP</string>
+    <string name="toast_pip_unavailable">Picture-in-Picture is not supported on this device</string>
+    <string name="toast_auto_skipping">Skipping offline channel: %1$s</string>
+    <string name="toast_all_offline">Nearby channels appear offline right now</string>
+    <string name="network_lost_reconnecting">Wi-Fi disconnected — reconnecting...</string>
+    <string name="network_restored">Back online — resuming stream...</string>
+
+    <string name="gesture_volume">Volume: %1$d%%</string>
+    <string name="gesture_brightness">Brightness: %1$d%%</string>
+    <string name="gesture_muted">Muted</string>
+    <string name="gesture_unmuted">Unmuted</string>
+
+    <string name="epg_now">Now: %1$s</string>
+    <string name="epg_next">Next: %1$s</string>
+
+    <!-- Favorites Reorder Dialog -->
+    <string name="fav_actions_title">%1$s</string>
+    <string name="fav_action_pin_top">Pin to #1</string>
+    <string name="fav_action_move_up">Move Up</string>
+    <string name="fav_action_move_down">Move Down</string>
+    <string name="fav_action_remove">Remove from Favorites</string>
+    <string name="fav_action_add">Add to Favorites</string>
+    <string name="fav_action_play">Play Now</string>
+    <string name="toast_fav_moved">Favorite order updated</string>
+
+    <!-- PIN / Parental Lock -->
+    <string name="pin_enter_title">Enter 4-Digit PIN</string>
+    <string name="pin_enter_hint">Parental lock protects Settings &amp; hidden categories</string>
+    <string name="pin_set_title">Set Parental PIN</string>
+    <string name="pin_set_hint">Enter a 4-digit PIN (parents only)</string>
+    <string name="pin_error_length">Please enter 4 digits</string>
+    <string name="pin_error_wrong">Incorrect PIN</string>
+    <string name="toast_pin_set">Parental PIN enabled</string>
+    <string name="toast_pin_cleared">Parental PIN removed</string>
+
+    <!-- Extended Settings Sections -->
+    <string name="settings_section_playback">Playback &amp; Filters</string>
+    <string name="settings_hide_geo">Hide Geo-blocked channels</string>
+    <string name="settings_hide_dead">Hide offline / dead channels</string>
+    <string name="settings_auto_skip">Auto-skip offline channel when zapping</string>
+    <string name="settings_dial_favs">0-9 dials Favorites #1–#10 first</string>
+    <string name="settings_show_stats">Show stream health / buffer stats overlay</string>
+    <string name="settings_pip_on_leave">Auto Picture-in-Picture on Home press (phone)</string>
+    <string name="settings_auto_boot">Auto-launch WitcherTV when TV turns on</string>
+    <string name="settings_reset_health">Reset Failed Channel Stats</string>
+    <string name="toast_health_reset">Failed channel history cleared</string>
+
+    <string name="settings_section_parental">Parental Lock</string>
+    <string name="settings_pin_set">Set PIN</string>
+    <string name="settings_pin_change">Change PIN</string>
+    <string name="settings_pin_remove">Remove PIN</string>
+    <string name="settings_hidden_cats">Hidden Categories (%1$d)</string>
+    <string name="settings_hidden_cats_title">Hide Categories</string>
+
+    <string name="settings_section_playlists">Playlists &amp; Profiles</string>
+    <string name="settings_add_playlist_name">Playlist name</string>
+    <string name="settings_add_playlist_url">https://.../playlist.m3u</string>
+    <string name="btn_add_playlist">+ Add</string>
+    <string name="toast_playlist_added">Playlist added &amp; selected</string>
+    <string name="toast_playlist_deleted">Playlist removed</string>
+    <string name="toast_playlist_last">Keep at least one playlist</string>
+
+    <string name="settings_epg_url">XMLTV EPG URL (optional Now &amp; Next guide)</string>
+    <string name="settings_epg_url_hint">https://.../epg.xml.gz (optional)</string>
+    <string name="settings_health_url">Playlist Health JSON URL (optional dead-link check)</string>
+
+    <string name="settings_section_backup">Backup &amp; Restore</string>
+    <string name="btn_export_backup">Export Backup</string>
+    <string name="btn_import_backup">Import Backup</string>
+    <string name="toast_backup_exported">Backup saved successfully!</string>
+    <string name="toast_backup_imported">Backup restored! Reloading...</string>
+    <string name="toast_backup_failed">Backup failed: %1$s</string>
 </resources>
