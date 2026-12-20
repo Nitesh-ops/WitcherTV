@@ -1,0 +1,46 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Background -->
+    <path
+        android:fillColor="#0E1525"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Saffron glow bar -->
+    <path
+        android:fillColor="#FF7A00"
+        android:pathData="M0,170h320v10h-320z" />
+    <!-- Subtle geometric accent -->
+    <path
+        android:fillColor="#1A2640"
+        android:pathData="M210,0L320,0L320,170L155,170Z" />
+    <!-- TV Screen Icon -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M48,54h72c6.6,0 12,5.4 12,12v44c0,6.6 -5.4,12 -12,12H48c-6.6,0 -12,-5.4 -12,-12V66c0,-6.6 5.4,-12 12,-12z" />
+    <path
+        android:fillColor="#0E1525"
+        android:pathData="M50,64h68c2.2,0 4,1.8 4,4v40c0,2.2 -1.8,4 -4,4H50c-2.2,0 -4,-1.8 -4,-4V68c0,-2.2 1.8,-4 4,-4z" />
+    <!-- Play triangle inside TV -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M76,75l22,13l-22,13z" />
+    <!-- TV Stand -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M68,128h32v5h-32z" />
+    <!-- Decorative signal bars representing "Ghar TV" -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M158,68h110v14h-110z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M158,92h80v8h-80z" />
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M158,110h36v14h-36z" />
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M202,110h42v14h-42z" />
+</vector>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WitcherTV</string>
+    <string name="app_tagline">Free Ad-Free Indian TV</string>
+    <string name="app_subtitle_count">Free Ad-Free Indian TV  •  %1$d channels</string>
+
+    <!-- Header & Home -->
+    <string name="quality_button">Quality: %1$s</string>
+    <string name="btn_search">Search</string>
+    <string name="cd_voice_search">Voice Search</string>
+    <string name="voice_title">Voice Search</string>
+    <string name="voice_listening">Listening... Speak channel name</string>
+    <string name="voice_hint">Say in English or Hindi:\n\"Aaj Tak\"  •  \"Play DD Sports\"  •  \"News\"  •  \"Channel 9\"</string>
+    <string name="voice_lang_toggle">Voice: %1$s</string>
+    <string name="voice_lang_en">English (IN)</string>
+    <string name="voice_lang_hi">हिन्दी (IN)</string>
+    <string name="voice_tap_to_speak">Speak now or press OK to listen again</string>
+    <string name="voice_no_match">Could not understand. Please try again.</string>
+    <string name="voice_unavailable">Voice search service is not available on this device. Use the Search box instead.</string>
+    <string name="voice_permission_needed">Microphone permission is needed for Voice Search.</string>
+    <string name="voice_btn_retry">Speak Again</string>
+    <string name="voice_btn_cancel">Cancel</string>
+    <string name="voice_opening_channel">Playing %1$s...</string>
+    <string name="voice_showing_results">Showing results for \"%1$s\"</string>
+    <string name="btn_update">Update</string>
+    <string name="btn_clear">Clear</string>
+    <string name="cd_refresh">Update Channels</string>
+    <string name="cd_settings">Settings</string>
+    <string name="search_hint">Search channels (e.g. Aaj Tak, DD, Sports)</string>
+    <string name="continue_label">CONTINUE:</string>
+    <string name="continue_watching">Continue Watching</string>
+    <string name="continue_meta">%1$s  •  Press OK to watch</string>
+    <string name="category_heading">%1$s Channels</string>
+    <string name="search_heading">Search: \"%1$s\"</string>
+    <string name="status_loading_channels">Loading channels...</string>
+    <string name="status_updating_channels">Updating channels...</string>
+    <string name="status_updated_count">Updated (%1$d)</string>
+    <string name="status_offline_list">Offline list</string>
+    <string name="toast_updated_channels">Updated %1$d Indian channels!</string>
+    <string name="toast_refresh_failed">Could not refresh: %1$s</string>
+    <string name="check_internet">Check internet</string>
+    <string name="remote_hints">OK: Play   •   Hold OK / Menu: Favorite   •   Ch+/Ch-: Next/Prev   •   0-9: Channel #   •   Back: Exit</string>
+    <string name="no_channels_in_category">No channels found here.</string>
+    <string name="no_favorites_yet">No favorite channels yet.\nPress and hold OK on any channel to add it to Favorites.</string>
+    <string name="toast_back_to_exit">Press BACK again to exit WitcherTV</string>
+    <string name="toast_tuning_channel">Tuning CH %1$s...</string>
+    <string name="toast_channel_not_found">Channel %1$d not found</string>
+    <string name="toast_fav_added">★ Added %1$s to Favorites</string>
+    <string name="toast_fav_removed">Removed %1$s from Favorites</string>
+    <string name="toast_fav_added_short">★ Added to Favorites</string>
+    <string name="toast_fav_removed_short">Removed from Favorites</string>
+    <string name="toast_quality_set">Quality set to %1$s</string>
+    <string name="toast_quality_short">Quality: %1$s</string>
+    <string name="toast_settings_saved">Settings saved</string>
+    <string name="ch_badge">CH %1$s</string>
+
+    <!-- Categories -->
+    <string name="cat_all">All</string>
+    <string name="cat_favorites">Favorites</string>
+    <string name="cat_news">News</string>
+    <string name="cat_sports">Sports</string>
+    <string name="cat_movies">Movies</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_music">Music</string>
+    <string name="cat_devotional">Devotional</string>
+    <string name="cat_kids">Kids</string>
+    <string name="cat_education">Education</string>
+    <string name="cat_general">General</string>
+    <string name="cat_other">Other</string>
+
+    <!-- Quality Options -->
+    <string name="qual_auto_label">Auto (Best for internet)</string>
+    <string name="qual_auto_short">AUTO</string>
+    <string name="qual_auto_desc">Adapts automatically to your Wi-Fi speed</string>
+    <string name="qual_1080_label">1080p Full HD</string>
+    <string name="qual_1080_desc">Crispest picture for fast internet</string>
+    <string name="qual_720_label">720p HD</string>
+    <string name="qual_720_desc">Clear picture with less buffering</string>
+    <string name="qual_480_label">480p Data Saver</string>
+    <string name="qual_480_desc">Smooth playback on slow internet</string>
+    <string name="qual_short_auto">Auto</string>
+    <string name="qual_on">ON</string>
+    <string name="qual_off">OFF</string>
+
+    <!-- Player -->
+    <string name="live_badge">LIVE</string>
+    <string name="btn_prev">Prev</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_channels">Channels</string>
+    <string name="btn_favorite">Favorite</string>
+    <string name="btn_favorited">Favorited</string>
+    <string name="btn_boost_off">Boost: OFF</string>
+    <string name="btn_boost_db">Boost: +%1$ddB</string>
+    <string name="toast_boost_off">Volume Boost: OFF</string>
+    <string name="toast_boost_db">Volume Boost: +%1$d dB louder</string>
+    <string name="player_hints">▲/▼ or Ch+/Ch-: Change Channel   •   ◄: Channels   •   ►: Quality   •   OK: Controls   •   0-9: Channel #</string>
+    <string name="loading_channel">Loading channel...</string>
+    <string name="loading_named">Loading %1$s...</string>
+    <string name="buffering_named">Buffering %1$s...</string>
+    <string name="reconnecting">Reconnecting...</string>
+    <string name="channel_unavailable">This channel is currently unavailable or offline.</string>
+    <string name="channel_unavailable_named">%1$s is unavailable</string>
+    <string name="channel_error_hint">Press UP / DOWN for next channel, or OK to retry.</string>
+    <string name="error_network">Could not connect to this channel. Check Wi-Fi or try next channel.</string>
+    <string name="error_http">This free stream is temporarily offline.</string>
+    <string name="error_ended">Stream ended unexpectedly.</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_next_channel">Next Channel</string>
+    <string name="drawer_title_count">%1$s (%2$d)</string>
+    <string name="drawer_hint">OK: Switch channel  •  Back: Close</string>
+    <string name="drawer_search_hint">Search channel...</string>
+    <string name="video_quality_title">Video Quality</string>
+    <string name="quality_detecting">Current stream: detecting...</string>
+    <string name="quality_now_playing">Now playing: %1$s  (Mode: %2$s)</string>
+    <string name="quality_mode_only">Mode: %1$s</string>
+    <string name="playing_part">  •  Playing %1$s</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">WitcherTV Settings</string>
+    <string name="settings_language">Language / भाषा</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+    <string name="settings_default_quality">Default Video Quality</string>
+    <string name="settings_auto_play">Auto-play last watched channel on app launch</string>
+    <string name="settings_playlist_url">M3U Playlist URL (default: free-to-air India)</string>
+    <string name="settings_update_url">App Update URL (optional update.json for APK updates)</string>
+    <string name="settings_update_url_hint">https://.../update.json (optional)</string>
+    <string name="btn_clear_favs">Clear Favorites</string>
+    <string name="btn_reset_url">Reset Default URL</string>
+    <string name="btn_save_refresh">Save &amp; Refresh</string>
+    <string name="toast_favs_cleared">Favorites cleared</string>
+    <string name="toast_default_url_restored">Default Indian FTA URL restored</string>
+    <string name="toast_invalid_url">Please enter a valid http/https M3U URL</string>
+    <string name="default_playlist_url">https://iptv-org.github.io/iptv/countries/in.m3u</string>
+
+    <!-- Update Dialog -->
+    <string name="update_title">WitcherTV Updates</string>
+    <string name="update_checking">Checking latest channels &amp; app updates...</string>
+    <string name="update_channels_heading">CHANNELS &amp; STREAM LINKS</string>
+    <string name="update_fetching_channels">Fetching latest Indian free-to-air channels...</string>
+    <string name="update_app_heading">APP VERSION &amp; RESOURCES</string>
+    <string name="update_checking_app">Checking app update status...</string>
+    <string name="update_channels_total">%1$d Indian channels available.</string>
+    <string name="update_channels_added">\n+%1$d new channel(s) added!</string>
+    <string name="update_channels_refreshed">\n%1$d stream link(s)/logo(s) refreshed.</string>
+    <string name="update_channels_latest">\nYour channel list is already the latest.</string>
+    <string name="update_channels_removed"> (%1$d offline removed.)</string>
+    <string name="update_channels_error">Could not reach playlist server (%1$s).\nKeeping your %2$d cached channels.</string>
+    <string name="update_app_local">Installed: WitcherTV v%1$s (Latest local build).\nTip: You can add an APK update URL in Settings for one-click app updates.</string>
+    <string name="update_app_available">New version v%1$s available!\n%2$s</string>
+    <string name="update_app_latest">WitcherTV v%1$s is up to date.</string>
+    <string name="update_app_error">Could not check app update URL (%1$s).\nInstalled: v%2$s.</string>
+    <string name="update_ready_title">New app update is ready!</string>
+    <string name="update_done_all_latest">Everything is up to date!</string>
+    <string name="update_done_finished">Update check finished</string>
+    <string name="btn_clear_logos">Clear Logo Cache</string>
+    <string name="btn_install_update">Download &amp; Install Update</string>
+    <string name="btn_done">Done</string>
+    <string name="btn_downloading">Downloading...</string>
+    <string name="btn_downloading_pct">Downloading %1$d%%...</string>
+    <string name="btn_opening_installer">Opening installer...</string>
+    <string name="btn_retry_download">Retry Download</string>
+    <string name="toast_logos_cleared">Logo cache cleared! Fresh logos will load.</string>
+    <string name="toast_download_failed">Update download failed: %1$s</string>
+</resources>

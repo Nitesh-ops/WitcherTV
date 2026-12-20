@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Living-room high-contrast dark palette -->
+    <color name="bg_primary">#0B0F19</color>
+    <color name="bg_secondary">#121826</color>
+    <color name="bg_card">#1A2235</color>
+    <color name="bg_card_focused">#25324E</color>
+    <color name="bg_overlay">#CC090D16</color>
+    <color name="bg_osd_panel">#E6101624</color>
+    <color name="bg_pill_inactive">#1E273B</color>
+    <color name="bg_pill_selected">#2A3A59</color>
+
+    <!-- Warm amber/saffron focus ring — unmistakable from the sofa -->
+    <color name="accent_focus">#FFB300</color>
+    <color name="accent_focus_soft">#33FFB300</color>
+    <color name="accent_saffron">#FF7A00</color>
+    <color name="accent_live">#EF4444</color>
+    <color name="accent_green">#22C55E</color>
+    <color name="accent_blue">#38BDF8</color>
+    <color name="accent_star">#FFD54F</color>
+
+    <!-- High-contrast typography -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#CBD5E1</color>
+    <color name="text_muted">#94A3B8</color>
+    <color name="text_dark">#0B0F19</color>
+
+    <color name="divider">#28344B</color>
+    <color name="transparent">#00000000</color>
+</resources>

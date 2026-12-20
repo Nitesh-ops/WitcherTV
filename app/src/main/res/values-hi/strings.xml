@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">विचर टीवी</string>
+    <string name="app_tagline">मुफ़्त और विज्ञापन-मुक्त भारतीय टीवी</string>
+    <string name="app_subtitle_count">मुफ़्त बिना विज्ञापन भारतीय टीवी  •  %1$d चैनल</string>
+
+    <!-- Header & Home -->
+    <string name="quality_button">क्वालिटी: %1$s</string>
+    <string name="btn_search">खोजें</string>
+    <string name="cd_voice_search">बोलकर खोजें</string>
+    <string name="voice_title">वॉइस सर्च (बोलकर खोजें)</string>
+    <string name="voice_listening">सुन रहे हैं... चैनल का नाम बोलें</string>
+    <string name="voice_hint">हिन्दी या अंग्रेज़ी में बोलें:\n\"आज तक\"  •  \"डीडी स्पोर्ट्स चलाओ\"  •  \"समाचार\"  •  \"चैनल 9\"</string>
+    <string name="voice_lang_toggle">आवाज़ भाषा: %1$s</string>
+    <string name="voice_lang_en">English (IN)</string>
+    <string name="voice_lang_hi">हिन्दी (IN)</string>
+    <string name="voice_tap_to_speak">बोलें या दोबारा सुनने के लिए OK दबाएँ</string>
+    <string name="voice_no_match">समझ नहीं आया। कृपया फिर से बोलें।</string>
+    <string name="voice_unavailable">इस डिवाइस पर वॉइस सर्च सेवा उपलब्ध नहीं है। कृपया खोज बॉक्स का उपयोग करें।</string>
+    <string name="voice_permission_needed">वॉइस सर्च के लिए माइक्रोफ़ोन की अनुमति आवश्यक है।</string>
+    <string name="voice_btn_retry">फिर बोलें</string>
+    <string name="voice_btn_cancel">रद्द करें</string>
+    <string name="voice_opening_channel">%1$s चल रहा है...</string>
+    <string name="voice_showing_results">\"%1$s\" के परिणाम दिखा रहे हैं</string>
+    <string name="btn_update">अपडेट</string>
+    <string name="btn_clear">साफ़ करें</string>
+    <string name="cd_refresh">चैनल अपडेट करें</string>
+    <string name="cd_settings">सेटिंग्स</string>
+    <string name="search_hint">चैनल खोजें (जैसे आज तक, डीडी, खेल)</string>
+    <string name="continue_label">जारी रखें:</string>
+    <string name="continue_watching">आगे देखें</string>
+    <string name="continue_meta">%1$s  •  देखने के लिए OK दबाएँ</string>
+    <string name="category_heading">%1$s चैनल</string>
+    <string name="search_heading">खोज: \"%1$s\"</string>
+    <string name="status_loading_channels">चैनल लोड हो रहे हैं...</string>
+    <string name="status_updating_channels">चैनल अपडेट हो रहे हैं...</string>
+    <string name="status_updated_count">अपडेट हुआ (%1$d)</string>
+    <string name="status_offline_list">ऑफ़लाइन सूची</string>
+    <string name="toast_updated_channels">%1$d भारतीय चैनल अपडेट हो गए!</string>
+    <string name="toast_refresh_failed">अपडेट नहीं हो सका: %1$s</string>
+    <string name="check_internet">इंटरनेट जाँचें</string>
+    <string name="remote_hints">OK: चलाएँ   •   OK दबाए रखें / Menu: पसंदीदा   •   Ch+/Ch-: अगला/पिछला   •   0-9: चैनल #   •   Back: बाहर</string>
+    <string name="no_channels_in_category">यहाँ कोई चैनल नहीं मिला।</string>
+    <string name="no_favorites_yet">अभी कोई पसंदीदा चैनल नहीं है।\nपसंदीदा में जोड़ने के लिए किसी भी चैनल पर OK दबाए रखें।</string>
+    <string name="toast_back_to_exit">विचर टीवी बंद करने के लिए फिर से BACK दबाएँ</string>
+    <string name="toast_tuning_channel">चैनल %1$s लग रहा है...</string>
+    <string name="toast_channel_not_found">चैनल %1$d नहीं मिला</string>
+    <string name="toast_fav_added">★ %1$s पसंदीदा में जोड़ा गया</string>
+    <string name="toast_fav_removed">%1$s पसंदीदा से हटाया गया</string>
+    <string name="toast_fav_added_short">★ पसंदीदा में जोड़ा गया</string>
+    <string name="toast_fav_removed_short">पसंदीदा से हटाया गया</string>
+    <string name="toast_quality_set">क्वालिटी सेट की गई: %1$s</string>
+    <string name="toast_quality_short">क्वालिटी: %1$s</string>
+    <string name="toast_settings_saved">सेटिंग्स सेव हो गईं</string>
+    <string name="ch_badge">चैनल %1$s</string>
+
+    <!-- Categories -->
+    <string name="cat_all">सभी</string>
+    <string name="cat_favorites">पसंदीदा</string>
+    <string name="cat_news">समाचार</string>
+    <string name="cat_sports">खेल</string>
+    <string name="cat_movies">फ़िल्में</string>
+    <string name="cat_entertainment">मनोरंजन</string>
+    <string name="cat_music">संगीत</string>
+    <string name="cat_devotional">भक्ति</string>
+    <string name="cat_kids">बच्चे</string>
+    <string name="cat_education">शिक्षा</string>
+    <string name="cat_general">सामान्य</string>
+    <string name="cat_other">अन्य</string>
+
+    <!-- Quality Options -->
+    <string name="qual_auto_label">ऑटो (इंटरनेट के अनुसार)</string>
+    <string name="qual_auto_short">ऑटो</string>
+    <string name="qual_auto_desc">आपकी वाई-फाई स्पीड के हिसाब से अपने आप बदलता है</string>
+    <string name="qual_1080_label">1080p फुल HD</string>
+    <string name="qual_1080_desc">तेज़ इंटरनेट के लिए सबसे साफ़ तस्वीर</string>
+    <string name="qual_720_label">720p HD</string>
+    <string name="qual_720_desc">कम बफ़रिंग के साथ साफ़ तस्वीर</string>
+    <string name="qual_480_label">480p डेटा सेवर</string>
+    <string name="qual_480_desc">धीमे इंटरनेट पर भी आसानी से चलता है</string>
+    <string name="qual_short_auto">ऑटो</string>
+    <string name="qual_on">चालू</string>
+    <string name="qual_off">बंद</string>
+
+    <!-- Player -->
+    <string name="live_badge">लाइव</string>
+    <string name="btn_prev">पिछला</string>
+    <string name="btn_next">अगला</string>
+    <string name="btn_channels">चैनल</string>
+    <string name="btn_favorite">पसंदीदा</string>
+    <string name="btn_favorited">पसंदीदा में</string>
+    <string name="btn_boost_off">बूस्ट: बंद</string>
+    <string name="btn_boost_db">बूस्ट: +%1$ddB</string>
+    <string name="toast_boost_off">वॉल्यूम बूस्ट: बंद</string>
+    <string name="toast_boost_db">वॉल्यूम बूस्ट: +%1$d dB तेज़</string>
+    <string name="player_hints">▲/▼ या Ch+/Ch-: चैनल बदलें   •   ◄: चैनल सूची   •   ►: क्वालिटी   •   OK: कंट्रोल   •   0-9: चैनल #</string>
+    <string name="loading_channel">चैनल लोड हो रहा है...</string>
+    <string name="loading_named">%1$s लोड हो रहा है...</string>
+    <string name="buffering_named">%1$s बफ़र हो रहा है...</string>
+    <string name="reconnecting">फिर से जुड़ रहा है...</string>
+    <string name="channel_unavailable">यह चैनल अभी उपलब्ध नहीं है या बंद है।</string>
+    <string name="channel_unavailable_named">%1$s अभी उपलब्ध नहीं है</string>
+    <string name="channel_error_hint">अगले चैनल के लिए ऊपर/नीचे दबाएँ, या फिर से चलाने के लिए OK दबाएँ।</string>
+    <string name="error_network">इस चैनल से कनेक्ट नहीं हो सका। वाई-फाई जाँचें या अगला चैनल चलाएँ।</string>
+    <string name="error_http">यह मुफ़्त स्ट्रीम अभी अस्थायी रूप से बंद है।</string>
+    <string name="error_ended">स्ट्रीम अचानक रुक गई।</string>
+    <string name="btn_retry">फिर कोशिश करें</string>
+    <string name="btn_next_channel">अगला चैनल</string>
+    <string name="drawer_title_count">%1$s (%2$d)</string>
+    <string name="drawer_hint">OK: चैनल बदलें  •  Back: बंद करें</string>
+    <string name="drawer_search_hint">चैनल खोजें...</string>
+    <string name="video_quality_title">वीडियो क्वालिटी</string>
+    <string name="quality_detecting">चालू स्ट्रीम: जाँच हो रही है...</string>
+    <string name="quality_now_playing">अभी चल रहा है: %1$s  (मोड: %2$s)</string>
+    <string name="quality_mode_only">मोड: %1$s</string>
+    <string name="playing_part">  •  चल रहा है %1$s</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">विचर टीवी सेटिंग्स</string>
+    <string name="settings_language">भाषा / Language</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+    <string name="settings_default_quality">डिफ़ॉल्ट वीडियो क्वालिटी</string>
+    <string name="settings_auto_play">ऐप खुलते ही आखिरी देखा चैनल अपने आप चलाएँ</string>
+    <string name="settings_playlist_url">M3U प्लेलिस्ट URL (डिफ़ॉल्ट: मुफ़्त भारतीय चैनल)</string>
+    <string name="settings_update_url">ऐप अपडेट URL (APK अपडेट के लिए वैकल्पिक update.json)</string>
+    <string name="settings_update_url_hint">https://.../update.json (वैकल्पिक)</string>
+    <string name="btn_clear_favs">पसंदीदा हटाएँ</string>
+    <string name="btn_reset_url">डिफ़ॉल्ट URL वापस लाएँ</string>
+    <string name="btn_save_refresh">सेव और रिफ्रेश करें</string>
+    <string name="toast_favs_cleared">सभी पसंदीदा चैनल हटा दिए गए</string>
+    <string name="toast_default_url_restored">डिफ़ॉल्ट भारतीय प्लेलिस्ट URL वापस आ गया</string>
+    <string name="toast_invalid_url">कृपया सही http/https M3U URL डालें</string>
+    <string name="default_playlist_url">https://iptv-org.github.io/iptv/countries/in.m3u</string>
+
+    <!-- Update Dialog -->
+    <string name="update_title">विचर टीवी अपडेट</string>
+    <string name="update_checking">नए चैनल और ऐप अपडेट जाँचे जा रहे हैं...</string>
+    <string name="update_channels_heading">चैनल और स्ट्रीम लिंक</string>
+    <string name="update_fetching_channels">ताज़ा भारतीय मुफ़्त चैनल लाए जा रहे हैं...</string>
+    <string name="update_app_heading">ऐप वर्ज़न और संसाधन</string>
+    <string name="update_checking_app">ऐप अपडेट जाँचा जा रहा है...</string>
+    <string name="update_channels_total">%1$d भारतीय चैनल उपलब्ध हैं।</string>
+    <string name="update_channels_added">\n+%1$d नए चैनल जोड़े गए!</string>
+    <string name="update_channels_refreshed">\n%1$d स्ट्रीम लिंक/लोगो अपडेट हुए।</string>
+    <string name="update_channels_latest">\nआपकी चैनल सूची पहले से नवीनतम है।</string>
+    <string name="update_channels_removed"> (%1$d बंद चैनल हटाए गए।)</string>
+    <string name="update_channels_error">प्लेलिस्ट सर्वर से संपर्क नहीं हो सका (%1$s)।\nआपके %2$d सेव किए गए चैनल सुरक्षित हैं।</string>
+    <string name="update_app_local">इंस्टॉल वर्ज़न: विचर टीवी v%1$s (नवीनतम लोकल बिल्ड)।\nसुझाव: एक-क्लिक ऐप अपडेट के लिए सेटिंग्स में APK अपडेट URL जोड़ें।</string>
+    <string name="update_app_available">नया वर्ज़न v%1$s उपलब्ध है!\n%2$s</string>
+    <string name="update_app_latest">विचर टीवी v%1$s बिल्कुल नवीनतम है।</string>
+    <string name="update_app_error">ऐप अपडेट URL की जाँच नहीं हो सकी (%1$s)।\nइंस्टॉल वर्ज़न: v%2$s।</string>
+    <string name="update_ready_title">नया ऐप अपडेट तैयार है!</string>
+    <string name="update_done_all_latest">सब कुछ नवीनतम है!</string>
+    <string name="update_done_finished">अपडेट जाँच पूरी हुई</string>
+    <string name="btn_clear_logos">लोगो कैश साफ़ करें</string>
+    <string name="btn_install_update">अपडेट डाउनलोड और इंस्टॉल करें</string>
+    <string name="btn_done">हो गया</string>
+    <string name="btn_downloading">डाउनलोड हो रहा है...</string>
+    <string name="btn_downloading_pct">डाउनलोड %1$d%%...</string>
+    <string name="btn_opening_installer">इंस्टॉलर खुल रहा है...</string>
+    <string name="btn_retry_download">फिर से डाउनलोड करें</string>
+    <string name="toast_logos_cleared">लोगो कैश साफ़ हो गया! ताज़ा लोगो लोड होंगे।</string>
+    <string name="toast_download_failed">अपडेट डाउनलोड विफल: %1$s</string>
+</resources>
