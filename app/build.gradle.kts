@@ -20,8 +20,8 @@ android {
         applicationId = "com.ghartv.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -108,4 +108,8 @@ dependencies {
 
     // Android TV launcher home screen channels (safe no-op on phones / older launchers)
     implementation("androidx.tvprovider:tvprovider:1.0.0")
+
+    // Google Cast (Chromecast) — initialized and shown only on phones/tablets, never on TV
+    implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
 }

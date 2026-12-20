@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ghartv.app.R
+import com.ghartv.app.cast.CastManager
 import com.ghartv.app.data.BackupManager
 import com.ghartv.app.data.Channel
 import com.ghartv.app.data.ChannelCategory
@@ -70,6 +71,34 @@ class MainActivity : AppCompatActivity() {
         numberBuffer.clear()
         if (targetNum != null) {
             tuneByChannelNumber(targetNum)
+        }
+    }
+
+    private val castListener = object : CastManager.Listener {
+        override fun onCastConnected(deviceName: String) {
+            updateCastBanner()
+            Toast.makeText(
+                this@MainActivity,
+                getString(R.string.cast_connected, deviceName),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        override fun onCastDisconnected() {
+            updateCastBanner()
+            Toast.makeText(
+                this@MainActivity,
+                getString(R.string.cast_disconnected),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        override fun onCastLoadFailed(message: String) {
+            Toast.makeText(
+                this@MainActivity,
+                getString(R.string.cast_load_failed, message),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -168,6 +197,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         handler.post(clockRunnable)
+        CastManager.addListener(castListener)
+        updateCastBanner()
         updateQualityButton()
         updateFilterButtons()
         if (allChannels.isNotEmpty()) {
@@ -178,12 +209,25 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        CastManager.removeListener(castListener)
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(numberTuneRunnable)
     }
 
+    private fun updateCastBanner() {
+        if (CastManager.isCasting()) {
+            val device = CastManager.connectedDeviceName() ?: "TV"
+            binding.tvCastBannerText.text = getString(R.string.cast_home_banner, device)
+            binding.castStatusBanner.visibility = View.VISIBLE
+        } else {
+            binding.castStatusBanner.visibility = View.GONE
+        }
+    }
+
     private fun setupHeaderActions() {
         updateQualityButton()
+        CastManager.setupCastButton(this, binding.btnCast)
+        binding.btnCastBannerStop.setOnClickListener { CastManager.stopCasting() }
 
         binding.btnHomeQuality.setOnClickListener {
             val modes = QualityMode.entries

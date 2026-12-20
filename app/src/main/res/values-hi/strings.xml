@@ -275,4 +275,17 @@
     <string name="toast_backup_exported">बैकअप सफलतापूर्वक सेव हुआ!</string>
     <string name="toast_backup_imported">बैकअप रीस्टोर हुआ! रीलोड हो रहा है...</string>
     <string name="toast_backup_failed">बैकअप विफल: %1$s</string>
+
+    <!-- क्रोमकास्ट / गूगल कास्ट (केवल फ़ोन और टैबलेट पर) -->
+    <string name="cd_cast">टीवी पर कास्ट करें</string>
+    <string name="cast_connected">%1$s पर कास्ट हो रहा है</string>
+    <string name="cast_disconnected">टीवी से डिस्कनेक्ट हो गया</string>
+    <string name="cast_sending">%1$s को %2$s पर भेजा जा रहा है...</string>
+    <string name="cast_playing_on">%1$s पर चल रहा है</string>
+    <string name="cast_paused_on">%1$s पर रुका हुआ है</string>
+    <string name="cast_stop">कास्ट बंद करें</string>
+    <string name="cast_pause">रोकें</string>
+    <string name="cast_play">चलाएँ</string>
+    <string name="cast_load_failed">यह चैनल टीवी पर कास्ट नहीं हो सका: %1$s</string>
+    <string name="cast_home_banner">%1$s से जुड़ा है  •  कास्ट करने के लिए कोई चैनल चुनें</string>
 </resources>

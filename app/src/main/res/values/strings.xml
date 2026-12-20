@@ -275,4 +275,17 @@
     <string name="toast_backup_exported">Backup saved successfully!</string>
     <string name="toast_backup_imported">Backup restored! Reloading...</string>
     <string name="toast_backup_failed">Backup failed: %1$s</string>
+
+    <!-- Chromecast / Google Cast (phones & tablets only) -->
+    <string name="cd_cast">Cast to TV</string>
+    <string name="cast_connected">Casting to %1$s</string>
+    <string name="cast_disconnected">Disconnected from TV</string>
+    <string name="cast_sending">Sending %1$s to %2$s...</string>
+    <string name="cast_playing_on">Playing on %1$s</string>
+    <string name="cast_paused_on">Paused on %1$s</string>
+    <string name="cast_stop">Stop Casting</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_play">Play</string>
+    <string name="cast_load_failed">Could not cast this channel on TV: %1$s</string>
+    <string name="cast_home_banner">Connected to %1$s  •  Tap any channel to cast</string>
 </resources>

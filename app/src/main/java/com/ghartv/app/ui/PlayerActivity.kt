@@ -55,6 +55,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ghartv.app.R
+import com.ghartv.app.cast.CastManager
 import com.ghartv.app.data.AspectMode
 import com.ghartv.app.data.Channel
 import com.ghartv.app.data.ChannelRepository
@@ -172,6 +173,51 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private val castListener = object : CastManager.Listener {
+        override fun onCastConnected(deviceName: String) {
+            if (isFinishing || isDestroyed) return
+            cancelPendingRetry()
+            releasePlayer()
+            binding.loadingOverlay.visibility = View.GONE
+            binding.errorOverlay.visibility = View.GONE
+            updateCastOverlay()
+            CastManager.loadChannel(this@PlayerActivity, currentChannel(), forceReload = true)
+            Toast.makeText(
+                this@PlayerActivity,
+                getString(R.string.cast_connected, deviceName),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        override fun onCastDisconnected() {
+            if (isFinishing || isDestroyed) return
+            binding.castOverlay.visibility = View.GONE
+            Toast.makeText(
+                this@PlayerActivity,
+                getString(R.string.cast_disconnected),
+                Toast.LENGTH_SHORT
+            ).show()
+            if (player == null && playlist.isNotEmpty()) {
+                initPlayer()
+                playChannel(currentIndex, showZap = false)
+            }
+        }
+
+        override fun onCastMediaStateChanged(isPlaying: Boolean) {
+            if (isFinishing || isDestroyed) return
+            updateCastOverlayState(isPlaying)
+        }
+
+        override fun onCastLoadFailed(message: String) {
+            if (isFinishing || isDestroyed) return
+            Toast.makeText(
+                this@PlayerActivity,
+                getString(R.string.cast_load_failed, message),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -225,10 +271,13 @@ class PlayerActivity : AppCompatActivity() {
 
         setupDrawer()
         setupControls()
+        setupCastControls()
         setupTouchGestures()
         setupQualityOptions()
         setupSleepOptions()
-        initPlayer()
+        if (!CastManager.isCasting()) {
+            initPlayer()
+        }
         applyAspectMode(prefs.aspectMode, showToast = false)
         playChannel(currentIndex, showZap = false)
     }
@@ -237,6 +286,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onResume()
         hideSystemUi()
         handler.post(clockRunnable)
+        CastManager.addListener(castListener)
         registerNetworkCallback()
         if (prefs.showStatsOverlay) {
             handler.removeCallbacks(statsTickRunnable)
@@ -246,14 +296,26 @@ class PlayerActivity : AppCompatActivity() {
             handler.removeCallbacks(sleepTickRunnable)
             handler.post(sleepTickRunnable)
         }
-        if (player == null && playlist.isNotEmpty()) {
-            initPlayer()
-            playChannel(currentIndex, showZap = false)
+        if (CastManager.isCasting()) {
+            if (player != null) releasePlayer()
+            binding.loadingOverlay.visibility = View.GONE
+            binding.errorOverlay.visibility = View.GONE
+            updateCastOverlay()
+            if (CastManager.currentChannelKey() != currentChannel().stableKey) {
+                CastManager.loadChannel(this, currentChannel())
+            }
+        } else {
+            binding.castOverlay.visibility = View.GONE
+            if (player == null && playlist.isNotEmpty()) {
+                initPlayer()
+                playChannel(currentIndex, showZap = false)
+            }
         }
     }
 
     override fun onPause() {
         super.onPause()
+        CastManager.removeListener(castListener)
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(hideOsdRunnable)
         handler.removeCallbacks(hideZapRunnable)
@@ -282,6 +344,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onUserLeaveHint()
         if (prefs.enablePipOnLeave &&
             !TvHomeChannels.isAndroidTv(this) &&
+            !CastManager.isCasting() &&
             player?.isPlaying == true
         ) {
             enterPipMode(showErrorIfUnsupported = false)
@@ -306,6 +369,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun enterPipMode(showErrorIfUnsupported: Boolean) {
+        if (CastManager.isCasting()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
         ) {
@@ -619,8 +683,12 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         binding.errorOverlay.visibility = View.GONE
-        binding.loadingOverlay.visibility = View.VISIBLE
-        binding.tvLoadingText.text = getString(R.string.loading_named, ch.name)
+        if (CastManager.isCasting()) {
+            binding.loadingOverlay.visibility = View.GONE
+        } else {
+            binding.loadingOverlay.visibility = View.VISIBLE
+            binding.tvLoadingText.text = getString(R.string.loading_named, ch.name)
+        }
 
         updateOsdInfo(ch)
         quickAdapter.updateState(currentIndex, prefs.getOrderedFavorites())
@@ -654,6 +722,13 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun playChannelDirect(ch: Channel) {
+        if (CastManager.isCasting()) {
+            binding.loadingOverlay.visibility = View.GONE
+            binding.errorOverlay.visibility = View.GONE
+            updateCastOverlay()
+            CastManager.loadChannel(this, ch, forceReload = true)
+            return
+        }
         val exo = player ?: return
 
         val headers = HashMap<String, String>()
@@ -1257,9 +1332,50 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun toggleMute() {
         isMuted = !isMuted
-        player?.volume = if (isMuted) 0f else 1f
+        if (CastManager.isCasting()) {
+            CastManager.setMuted(isMuted)
+        } else {
+            player?.volume = if (isMuted) 0f else 1f
+        }
         binding.btnMute.setImageResource(
             if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
+        )
+    }
+
+    private fun setupCastControls() {
+        CastManager.setupCastButton(this, binding.btnCast)
+        binding.castOverlay.setOnClickListener { showOsd() }
+        binding.btnCastPrev.setOnClickListener { playChannel(currentIndex - 1, showZap = false) }
+        binding.btnCastNext.setOnClickListener { playChannel(currentIndex + 1, showZap = false) }
+        binding.btnCastPlayPause.setOnClickListener { CastManager.togglePlayPause() }
+        binding.btnCastChannels.setOnClickListener { openDrawer() }
+        binding.btnCastStop.setOnClickListener { CastManager.stopCasting() }
+    }
+
+    private fun updateCastOverlay() {
+        if (!CastManager.isCasting()) {
+            binding.castOverlay.visibility = View.GONE
+            return
+        }
+        val ch = currentChannel()
+        binding.castOverlay.visibility = View.VISIBLE
+        binding.tvCastChannelName.text = "${ch.number.toString().padStart(2, '0')}  ${ch.name}"
+        binding.tvCastChannelMeta.text = "${ch.category.localizedName(this)} • ${ch.language}"
+        LogoLoader.load(ch, binding.ivCastLogo, binding.tvCastLogoFallback)
+        updateCastOverlayState(CastManager.isRemotePlaying())
+    }
+
+    private fun updateCastOverlayState(isPlaying: Boolean) {
+        val device = CastManager.connectedDeviceName() ?: "TV"
+        binding.tvCastDeviceTitle.text = getString(
+            if (isPlaying) R.string.cast_playing_on else R.string.cast_paused_on,
+            device
+        )
+        binding.btnCastPlayPause.setImageResource(
+            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        )
+        binding.btnCastPlayPause.contentDescription = getString(
+            if (isPlaying) R.string.cast_pause else R.string.cast_play
         )
     }
 

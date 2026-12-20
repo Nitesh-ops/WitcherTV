@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.1.0",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.1.0/WitcherTV.apk",
-  "changelog": "Major v1.1.0 update: Regional language filter, Hide dead/geo-blocked + auto-skip, Recall last channel, Sleep timer, Screen fit/aspect toggle, Pinned favorite ordering (#1-#10), Recently Watched strip, Audio/CC track selector, Stream stats overlay, Phone PiP & touch gestures, Network auto-reconnect, Parental lock PIN & hidden categories, Multi-playlist profiles, Optional XMLTV Now/Next EPG, JSON backup/restore, Auto-launch on TV boot, Android TV Home channels, and daily playlist health GitHub Action."
+  "versionCode": 5,
+  "versionName": "1.2.0",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.2.0/WitcherTV.apk",
+  "changelog": "v1.2.0 update: Added Chromecast (Google Cast) support for Android phones and tablets. Cast live channels directly to Chromecast, Google TV, or Android TV on the same Wi-Fi with remote controls (Play/Pause, Prev/Next, Channel drawer, Stop Casting). Cast icon and SDK remain completely hidden and inactive on Android TV devices."
 }

@@ -145,6 +145,19 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Chromecast Button (strictly phones/tablets only; hidden on Android TV) -->
+        <androidx.mediarouter.app.MediaRouteButton
+            android:id="@+id/btnCast"
+            android:layout_width="44dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_tv_button"
+            android:contentDescription="@string/cd_cast"
+            android:mediaRouteTypes="user"
+            android:padding="8dp"
+            android:visibility="gone"
+            app:mediaRouteButtonTint="@color/text_primary" />
+
         <!-- Settings Button -->
         <ImageButton
             android:id="@+id/btnSettings"
@@ -209,6 +222,58 @@
             android:text="@string/btn_clear"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Active Cast Status Banner (phones/tablets only while connected to a TV) -->
+    <LinearLayout
+        android:id="@+id/castStatusBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_badge_dark"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@string/cd_cast"
+            android:src="@drawable/ic_cast"
+            app:tint="@color/accent_focus" />
+
+        <TextView
+            android:id="@+id/tvCastBannerText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/accent_focus"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnCastBannerStop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_tv_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="12dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="5dp"
+            android:text="@string/cast_stop"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
