@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.0.1/WitcherTV.apk",
-  "changelog": "Hindi channels now appear first, full Android phone portrait mode support, automatic backup HD/SD stream fallback for offline channels, and improved HLS headers/timeouts."
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.0.2/WitcherTV.apk",
+  "changelog": "Fixed Update button layout on phones and TVs (now full-width and always visible), added cache-busting for instant update checks, Hindi channels first, portrait mode, and auto stream fallback."
 }

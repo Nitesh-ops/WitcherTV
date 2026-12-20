@@ -93,8 +93,11 @@ object UpdateManager {
                 return@withContext Result.success(null)
             }
             runCatching {
+                val sep = if (manifestUrl.contains('?')) '&' else '?'
+                val freshUrl = "${manifestUrl}${sep}t=${System.currentTimeMillis()}"
                 val request = Request.Builder()
-                    .url(manifestUrl)
+                    .url(freshUrl)
+                    .header("Cache-Control", "no-cache")
                     .header("User-Agent", "WitcherTV/${BuildConfig.VERSION_NAME} (Android TV)")
                     .build()
 
