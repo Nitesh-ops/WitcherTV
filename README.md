@@ -1,68 +1,142 @@
-# WitcherTV — Ad-Free Indian TV App for Xiaomi Mi TV 4A & Android Phones
+# WitcherTV (`विचर टीवी`)
 
-**WitcherTV** is a lightweight, zero-ad, parent-friendly Android TV app designed for the **Xiaomi Mi TV 4A** (and also works in landscape mode on Android phones & tablets using the exact same APK).
+Ad-free, zero-tracker, parent-friendly live Indian TV app built in native **Kotlin + Media3 ExoPlayer** for **Xiaomi Mi TV 4A** (1 GB RAM, Android TV) and **Android phones/tablets** (portrait & landscape, single universal APK).
 
-## Features
-- **Zero Ads & Zero Trackers** — No ad SDKs, no popups, no sign-in required.
-- **Voice Search (English & हिन्दी)** — Tap the **Mic** icon (or press the Mic button on your Mi TV remote) on Home or inside the Player channel drawer! Speak naturally in English or Hindi (e.g. *"Aaj Tak"*, *"आज तक चलाओ"*, *"Play DD Sports"*, *"समाचार"*, *"फ़िल्में"*, *"Channel 9"*). Includes an in-app English/Hindi voice toggle and automatic fallback to Android TV's system speech recognizer.
-- **800+ Free-to-Air Indian Channels** — Automatically loads publicly available Indian channels across **News, Sports, Movies, Entertainment, Music, Devotional, Kids, Education, General**, and more (bundled offline list + live daily refresh from `iptv-org` India playlist `in.m3u`).
-- **Video Quality Control** — Switch anytime between **Auto (best for internet speed)**, **1080p Full HD**, **720p HD**, and **480p Data Saver**. Remembers your choice and shows the actual live stream resolution.
-- **Parent-Friendly Remote Navigation**
-  - **On Home Screen**:
-    - `D-Pad Left/Right` on top strip: instantly switches category (no extra OK needed!)
-    - `D-Pad + OK`: plays the channel fullscreen
-    - `Hold OK` or `Menu`: adds/removes channel from **Favorites**
-    - `0–9`: type a channel number directly to tune
-    - `Continue Watching` banner right at the top
-    - Optional setting: *Auto-play last watched channel on app launch*
-  - **While Watching**:
-    - `Up / Down` or `Ch+ / Ch-`: zap to next/previous channel instantly
-    - `Left`: open quick slide-out channel switcher drawer
-    - `Right`: open video quality picker (`Auto`, `1080p`, `720p`, `480p`)
-    - `OK` / `Menu`: show/hide full controls (Prev, Next, Channels, Quality, Favorite, Mute, Reload)
-    - `0–9`: direct channel number entry
-    - `Back`: close overlay or return to Home grid
-- **Multi-Language (English & हिन्दी)** — Switch between **English** and **हिन्दी (Hindi)** anytime under **Settings → Language / भाषा**. Every screen, category, quality label, button, error message, and update dialog updates immediately; search works in both English and Hindi!
-- **Built-in Search (Home & In-Player)** — Tap **Search** on the Home screen or inside the Player's side channel drawer to instantly filter channels by name, category (`sports`/`खेल`, `news`/`समाचार`, `movies`/`फ़िल्में`), or channel number.
-- **One-Click Update Button** — Tap **Update** right on the Home screen to check for:
-  1. **Newly added Indian channels & refreshed stream links/logos** (shows exact diff like `+12 new channel(s) added!`)
-  2. **App APK & resource updates** via an optional `update.json` manifest URL (see [update_info_sample.json](update_info_sample.json)), with live download progress and in-app installer on Mi TV 4A.
-- **Built for Mi TV 4A (1 GB RAM)** — Native Kotlin + Media3 ExoPlayer with hardware decoding, low-memory Glide image cache, and calm auto-retry error handling when a free stream is offline.
-- **Custom Legal M3U Playlist Support** — Open **Settings** on the Home screen to enter any legal IPTV M3U playlist URL you subscribe to.
+- **Current Version**: `v1.0.2` (`versionCode = 3`)
+- **Application ID / Package**: `com.ghartv.app` *(kept stable so all updates upgrade in place without losing Favorites/Settings)*
+- **GitHub Repository**: https://github.com/Nitesh-ops/WitcherTV
+- **Latest Release APK**: https://github.com/Nitesh-ops/WitcherTV/releases/latest
+- **Live OTA Manifest**: https://raw.githubusercontent.com/Nitesh-ops/WitcherTV/main/update.json
 
-## Note on Channel Availability
-By default, Witcher TV includes **only publicly available, free-to-air / legal broadcast streams** (such as Doordarshan channels — DD National, DD News, DD Sports, DD India, regional news, devotional, music, movies, and entertainment streams from `iptv-org`). Paid/DRM-protected channels (like Star Sports, Sony Ten, JioCinema, Colors, Zee Cinema) are not freely available and are not included; you can add any authorized M3U playlist URL in **Settings**.
+---
 
-## Testing on Your PC (Android TV Emulator)
-Double-click **[launch_tv_emulator.bat](launch_tv_emulator.bat)** to start the Android TV emulator:
-- Arrow Keys = Remote D-Pad
-- Enter = OK / Select
-- Escape = Back
-- 0–9 = Direct channel number
+## Features Built & Verified
+- **Zero Ads / Zero Trackers / Zero Login** — Lightweight native Android Views + Media3 ExoPlayer (`6.39 MB` signed release APK).
+- **822+ Free-to-Air Indian Channels** — Bundled offline seed (`app/src/main/res/raw/default_channels.m3u`, from `iptv-org` `countries/in.m3u`) with daily background refresh and custom legal M3U URL support in Settings.
+- **Hindi Channels First** — Smart parser (`M3uParser.kt`) sorts Hindi & National channels first across every category, followed by North/West (Marathi, Gujarati, Punjabi, Bhojpuri), East (Bengali, Odia, Assamese), South (Tamil, Telugu, Kannada, Malayalam), and Urdu/English.
+- **Video Quality Modes** — **Auto** (adaptive bitrate), **1080p Full HD**, **720p HD**, and **480p Data Saver**, with live detected resolution readout (`AUTO • 1080p`).
+- **Automatic Stream Fallback** — Dead streams (404/403/timeout) automatically try working HD/SD sibling streams (e.g. `Aaj Tak` 404 → `Aaj Tak HD` 1080p), explicit HLS MIME hints (`MimeTypes.APPLICATION_M3U8`), `Accept: */*`, Chrome User-Agent retry fallback, and `15s/25s` timeouts.
+- **Built-in Volume Boost** — `LoudnessEnhancer` attached to ExoPlayer's audio session (`+6 dB` default, cycleable `OFF / +3dB / +6dB / +9dB / +12dB` in the player OSD) for quiet streams and Mi TV 4A speakers.
+- **Multi-Language UI (English & हिन्दी)** — Instant in-app switcher in **Settings → Language / भाषा** via `LocaleHelper.kt` (`res/values/strings.xml` + `res/values-hi/strings.xml`). Works across API 21–34 without requiring Android 13 per-app locale APIs.
+- **Text & Bilingual Voice Search (English + Hindi)** — Mic button on Home and inside the Player's side channel drawer (also handles remote `KEYCODE_VOICE_ASSIST` / `KEYCODE_SEARCH`). Supports in-app `SpeechRecognizer` with live partial transcripts, `en-IN` / `hi-IN` toggle, automatic fallback to `RecognizerIntent.ACTION_RECOGNIZE_SPEECH`, and `VoiceQueryMatcher.kt` Hindi/Hinglish/English phrase & command parsing (`"आज तक चलाओ"`, `"Play DD Sports"`, `"समाचार"`, `"Channel 9"`).
+- **Parent-Friendly TV Remote Navigation**:
+  - **Home**: `Left/Right` on category strip switches immediately • `OK` plays • `Hold OK / Menu` favorites • `0–9` direct channel # • `Continue Watching` banner • optional *Auto-play last watched channel on launch*.
+  - **Player**: `Up/Down` or `Ch+/Ch-` zaps immediately • `Left` channel drawer • `Right` quality picker • `OK` full OSD (with horizontally scrollable buttons for phones) • `0–9` channel # • `Back` closes overlay / exits cleanly.
+- **Universal TV + Phone Layout** — `android:screenOrientation="unspecified"` with `layout/activity_main.xml` (4-col TV / 3-col landscape phone) and `layout-port/activity_main.xml` (2-col portrait phone, scrollable header controls). Responsive dialogs capped via `window.setLayout(...)` + `ScrollView`.
+- **One-Click OTA In-App Updates** — Checks channel playlist diff (new/updated/removed counts + Clear Logo Cache) and fetches `update.json` with `?t=<timestamp>` cache-busting. Big full-width **`Download & Install Update`** button downloads the APK with progress % and launches Android's `FileProvider` installer (checks `canRequestPackageInstalls()` on Android 8+).
 
-## Installing on Your Real Mi TV 4A
-Two easy ways:
+---
 
-### Option A: Over Wi-Fi (one click)
-Double-click **[install_on_mitv.bat](install_on_mitv.bat)** and enter your Mi TV 4A's IP address (found under *Settings → Network & Internet → your Wi-Fi*).
+## Key Project Structure
+```
+C:\Nitesh- Data\MI TV App\
+├── WitcherTV.apk                         # Latest signed release APK (git-ignored)
+├── update.json                           # Live OTA manifest checked by the app
+├── update_info_sample.json               # Template reference
+├── launch_tv_emulator.bat                # Double-click to launch Android TV emulator
+├── install_on_mitv.bat                   # One-click Wi-Fi ADB install to Mi TV 4A
+├── keystore.properties                   # Signing config (git-ignored — KEEP SAFE!)
+├── keystore/witchertv-release.jks        # RSA 2048 release keystore (git-ignored — BACK UP!)
+└── app/src/main/
+    ├── AndroidManifest.xml               # LAUNCHER + LEANBACK_LAUNCHER, permissions, FileProvider
+    ├── java/com/ghartv/app/
+    │   ├── GharTvApp.kt                  # Glide LOW memory mode for 1 GB RAM TV
+    │   ├── data/
+    │   │   ├── Channel.kt                # Channel, QualityMode, ChannelCategory (EN+HI)
+    │   │   ├── M3uParser.kt              # EXTVLCOPT headers, Hindi-first sort, dedup, categories
+    │   │   ├── ChannelRepository.kt      # Cache + bundled raw playlist + network refresh
+    │   │   ├── PrefsManager.kt           # Quality, language, audio boost, favs, default URLs
+    │   │   └── UpdateManager.kt          # Channel diff, cache-busted update.json, APK installer
+    │   ├── ui/
+    │   │   ├── MainActivity.kt           # Home browse, search, voice, continue watching, 0-9 tune
+    │   │   ├── PlayerActivity.kt         # ExoPlayer, ABR/caps, LoudnessEnhancer, auto-fallback
+    │   │   ├── CategoryAdapter.kt        # Focus-selects-immediately pills (post{} safe)
+    │   │   ├── ChannelAdapter.kt         # Cards with single-item favorite notify
+    │   │   ├── QuickChannelAdapter.kt    # Player side-drawer list
+    │   │   ├── SettingsDialog.kt         # Language, quality, auto-play, playlist & update URLs
+    │   │   ├── UpdateDialog.kt           # Full-width Update CTA, ScrollView, cancellable jobs
+    │   │   └── VoiceSearchDialog.kt      # Pulsing mic, EN/HI toggle, lifecycle-safe listener
+    │   └── util/
+    │       ├── LocaleHelper.kt           # API 21–34 locale wrapper ("en" / "hi")
+    │       ├── LogoLoader.kt             # RGB_565 Glide wrapper with recycled/destroyed guards
+    │       ├── TimeFormat.kt             # Clock formatter
+    │       └── VoiceQueryMatcher.kt      # Bilingual EN/HI/Hinglish parser (Unicode-safe regex)
+    └── res/
+        ├── layout/                       # TV / landscape layouts
+        ├── layout-port/activity_main.xml # Dedicated Android phone portrait layout
+        ├── values/strings.xml            # English strings
+        ├── values-hi/strings.xml         # Hindi (हिन्दी) strings
+        ├── raw/default_channels.m3u      # Offline 822-channel Indian FTA seed
+        ├── drawable/                     # Amber focus selectors, TV banner, vector icons
+        └── xml/file_paths.xml            # FileProvider cache path for APK updates
+```
 
-### Option B: USB Pendrive
-1. Copy `WitcherTV.apk` (in the project root folder, also at `app\build\outputs\apk\release\WitcherTV.apk`) to a USB drive.
-2. Plug it into your Mi TV 4A.
-3. Open a file manager app on the TV (like *File Commander* or *TV File Manager*), select `WitcherTV.apk`, allow *Install from unknown sources* when prompted, and install.
-4. **WitcherTV** will appear in your Apps row with its TV banner!
+---
 
-## Publishing Future One-Click OTA Updates
-`WitcherTV` checks `https://raw.githubusercontent.com/Nitesh-ops/WitcherTV/main/update.json` automatically whenever a user taps **Update** on the Home screen.
+## Local Dev Environment (Already Installed on This PC)
+- **JDK 17 (Eclipse Temurin)**: `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot`
+- **Android SDK**: `C:\Android\Sdk` (`platform-tools`, `platforms;android-34`, `build-tools;34.0.0`, `emulator`, `system-images;android-30;android-tv;x86`)
+- **Gradle**: `8.7` (wrapper included: `.\gradlew.bat`)
+- **AVD Name**: `GharTV_Emulator` (`tv_1080p`, WHPX + GPU accelerated, keyboard remote enabled, 2048 MB RAM)
+- **Git & GitHub CLI**: Installed and authenticated as `Nitesh-ops` (`gh auth setup-git` configured)
 
-To release a new version (e.g. `v1.1.0`):
-1. Bump `versionCode` (e.g. `1` → `2`) and `versionName` (`"1.0.0"` → `"1.1.0"`) in `app/build.gradle.kts`.
-2. Rebuild with the **same release keystore** (`keystore/witchertv-release.jks` + `keystore.properties`):
-   ```bat
-   .\gradlew.bat assembleRelease
+---
+
+## Release & OTA Update Checklist (For Every Future Version)
+1. **Make changes** and bump `versionCode` (integer +1) and `versionName` in `app/build.gradle.kts`.
+2. **Build & lint**:
+   ```powershell
+   $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
+   $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+   $env:ANDROID_SDK_ROOT = "C:\Android\Sdk"
+   .\gradlew.bat assembleRelease lintDebug --no-daemon
    ```
-3. Copy `app\build\outputs\apk\release\WitcherTV.apk` to the repo root, then publish a GitHub Release tagged `v1.1.0` attaching `WitcherTV.apk`:
-   ```bat
-   gh release create v1.1.0 WitcherTV.apk --title "WitcherTV v1.1.0" --notes "What's new"
+   *(Must use the **same** `keystore/witchertv-release.jks` + `keystore.properties` so users upgrade in place without losing Favorites/Settings.)*
+3. **Copy APK to repo root**:
+   ```powershell
+   Copy-Item "app\build\outputs\apk\release\WitcherTV.apk" "WitcherTV.apk" -Force
    ```
-4. Update `update.json` with the new `versionCode`, `versionName`, `apkUrl`, and `changelog`, then push to `main`. Everyone who taps **Update** in the app will automatically see the new version and download/install it in place!
+4. **Update `update.json`** with matching `versionCode`, `versionName`, `apkUrl` (`.../releases/download/vX.Y.Z/WitcherTV.apk`), and `changelog`.
+5. **Commit, push, and create GitHub Release**:
+   ```powershell
+   git add -A
+   git commit -m "Release vX.Y.Z: <summary>"
+   git push origin main
+   gh release create vX.Y.Z "WitcherTV.apk" --title "WitcherTV vX.Y.Z" --notes "<changelog>"
+   ```
+6. Users on `v1.0.2+` tap **Update → Download & Install Update** inside the app to upgrade in one click.
+
+---
+
+## Installing on Devices
+- **Mi TV 4A (USB)**: Copy `WitcherTV.apk` to USB → TV File Manager → install.
+- **Mi TV 4A (Wi-Fi)**: Enable Developer Options + ADB Debugging → double-click `install_on_mitv.bat` → enter TV IP.
+- **Android Phone / TV Downloader**: Open https://github.com/Nitesh-ops/WitcherTV/releases/latest → download & install `WitcherTV.apk`.
+- **Play Protect note**: Normal for self-signed sideloaded APKs outside Play Store — tap **More details → Install anyway**. (Can be permanently removed via Google's free Play Protect appeal form or publishing on Google Play.)
+
+---
+
+## Known Limitations & Important History
+- **Paid / DRM channels** (Star Sports 1/2/3/Select HD, Sony Ten, Sports18, Colors, Zee Cinema) are not freely available as legal streams. Free-to-air sports included: `DD Sports`, `DD Sports HD`, `Star Sports Khel`, `Kabaddi 24x7`, `Pickleball Now`. Users can add any authorized M3U URL in **Settings**.
+- **Public IPTV links**: Some third-party `iptv-org` links occasionally go offline (404/timeout); `WitcherTV` auto-retries once, tries sibling HD/SD backups, and shows a calm error box with `Retry` / `Next Channel`.
+- **Key fixes already applied**:
+  - `v1.0.0`: Infinite 404 retry loop fixed (`resetRetry`), retry race condition on channel zap fixed, Devanagari regex `\b` bug fixed in `VoiceQueryMatcher`, coroutine leaks fixed in `UpdateDialog` & `UpdateManager`, `VoiceSearchDialog` lifecycle guards & `cancel()` before `destroy()`, RecyclerView `post{}` fix in `CategoryAdapter`, single-item favorite notify in `ChannelAdapter`, golden star tint bug, hardware mute icon sync, language-switch auto-play guard, shared `OkHttpClient`, `UseAppTint` lint fixes (0 errors).
+  - `v1.0.1`: Hindi channels sorted first, full phone portrait mode (`layout-port/activity_main.xml`), automatic sibling backup stream fallback, HLS MIME hint + `Accept: */*` + Chrome UA retry.
+  - `v1.0.2`: Fixed missing `Download & Install Update` button on phones/narrow screens (now full-width inside the App Version card + `ScrollView`), scrollable Settings action row, cache-busted `update.json` fetch (`?t=<timestamp>`).
+
+---
+
+## Release History
+- `v1.0.0` (`versionCode: 1`) — Initial signed release (commit `5493bbf`).
+- `v1.0.1` (`versionCode: 2`) — Hindi-first sorting, phone portrait mode, auto stream fallback (commit `f979a3a`).
+- `v1.0.2` (`versionCode: 3`) — Full-width Update button fix, scrollable Settings row, cache-busting (commit `641c051`).
+
+## Ideas for Next Sessions
+- [ ] **Sleep Timer** (`15 / 30 / 60 / 90 min`) for parents
+- [ ] **Hide Offline / Dead Channels** toggle (auto-track repeated failures)
+- [ ] **Regional Language Filter pills** (`Hindi`, `Marathi`, `Punjabi`, `Gujarati`, `Bengali`, `Tamil`, `Telugu`, `Kannada`, `Malayalam`, `English`)
+- [ ] **Custom Favorite Ordering** (`#1..#10` pinned order for parents)
+- [ ] **Auto-Skip Offline Channel on Zap** option
+- [ ] **Screen Fit / Aspect Ratio Toggle** (`Fit` / `Fill` / `Zoom`)
+- [ ] **Auto-Launch at TV Boot** option
+- [ ] **Lightweight Now & Next EPG** guide
