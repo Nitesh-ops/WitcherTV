@@ -52,6 +52,7 @@
     <string name="toast_quality_set">क्वालिटी सेट की गई: %1$s</string>
     <string name="toast_quality_short">क्वालिटी: %1$s</string>
     <string name="toast_settings_saved">सेटिंग्स सेव हो गईं</string>
+    <string name="toast_switched_backup">काम करने वाली स्ट्रीम चालू हुई: %1$s</string>
     <string name="ch_badge">चैनल %1$s</string>
 
     <!-- Categories -->

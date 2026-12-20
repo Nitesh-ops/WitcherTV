@@ -52,6 +52,7 @@
     <string name="toast_quality_set">Quality set to %1$s</string>
     <string name="toast_quality_short">Quality: %1$s</string>
     <string name="toast_settings_saved">Settings saved</string>
+    <string name="toast_switched_backup">Switched to working stream: %1$s</string>
     <string name="ch_badge">CH %1$s</string>
 
     <!-- Categories -->

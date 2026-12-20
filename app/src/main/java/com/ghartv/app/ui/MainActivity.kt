@@ -249,7 +249,11 @@ class MainActivity : AppCompatActivity() {
             },
             onToggleFavorite = { ch -> toggleFavorite(ch) }
         )
-        val spanCount = if (resources.configuration.screenWidthDp >= 900) 4 else 3
+        val spanCount = when {
+            resources.configuration.screenWidthDp >= 900 -> 4
+            resources.configuration.screenWidthDp >= 580 -> 3
+            else -> 2
+        }
         binding.rvChannels.layoutManager = GridLayoutManager(this, spanCount)
         binding.rvChannels.setHasFixedSize(false)
         binding.rvChannels.itemAnimator = null // Snappier on low-RAM Mi TV 4A

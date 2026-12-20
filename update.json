@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.0.0/WitcherTV.apk",
-  "changelog": "Initial release: 822+ ad-free Indian channels, Auto/1080p/720p/480p quality, Hindi & English UI, English/Hindi Voice Search, Volume Boost, and one-click OTA updates."
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.0.1/WitcherTV.apk",
+  "changelog": "Hindi channels now appear first, full Android phone portrait mode support, automatic backup HD/SD stream fallback for offline channels, and improved HLS headers/timeouts."
 }

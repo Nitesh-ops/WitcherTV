@@ -27,6 +27,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
@@ -67,6 +68,8 @@ class PlayerActivity : AppCompatActivity() {
     private var currentIndex: Int = 0
     private var isMuted: Boolean = false
     private var autoRetriedForCurrent: Boolean = false
+    private var triedBackupKeys: MutableSet<String> = HashSet()
+    private var useAlternateUserAgent: Boolean = false
     private var detectedHeight: Int = 0
 
     private val handler = Handler(Looper.getMainLooper())
@@ -237,19 +240,47 @@ class PlayerActivity : AppCompatActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val backup = findUntriedSiblingBackup(currentChannel())
+                val isHttpDead = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+
+                // If a channel returns 404/403 or already failed once, try a sibling HD/SD stream first!
+                if ((isHttpDead || autoRetriedForCurrent) && backup != null) {
+                    val backupUrlKey = backup.streamUrl
+                    triedBackupKeys.add(currentChannel().streamUrl)
+                    triedBackupKeys.add(backupUrlKey)
+                    autoRetriedForCurrent = true
+                    useAlternateUserAgent = false
+
+                    val backupIdx = playlist.indexOfFirst { it.streamUrl == backup.streamUrl }
+                    Toast.makeText(
+                        this@PlayerActivity,
+                        getString(R.string.toast_switched_backup, backup.name),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (backupIdx >= 0) {
+                        playChannel(backupIdx, showZap = true, resetRetry = false, isBackupSwitch = true)
+                    } else {
+                        updateOsdInfo(backup)
+                        showZapBanner(backup)
+                        playChannelDirect(backup)
+                    }
+                    return
+                }
+
                 if (!autoRetriedForCurrent) {
                     autoRetriedForCurrent = true
+                    useAlternateUserAgent = true
                     binding.loadingOverlay.visibility = View.VISIBLE
                     binding.tvLoadingText.text = getString(R.string.reconnecting)
                     cancelPendingRetry()
                     val task = Runnable {
                         retryRunnable = null
                         if (!isFinishing && !isDestroyed && player != null) {
-                            playChannel(currentIndex, showZap = false, resetRetry = false)
+                            playChannel(currentIndex, showZap = false, resetRetry = false, isBackupSwitch = true)
                         }
                     }
                     retryRunnable = task
-                    handler.postDelayed(task, 900L)
+                    handler.postDelayed(task, 700L)
                 } else {
                     val reason = when (error.errorCode) {
                         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
@@ -312,7 +343,31 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun currentChannel(): Channel = playlist[currentIndex.coerceIn(0, playlist.lastIndex)]
 
-    private fun playChannel(index: Int, showZap: Boolean, resetRetry: Boolean = true) {
+    private fun normalizeChannelBaseName(name: String): String {
+        return name.lowercase()
+            .replace(Regex("""\b(hd|sd|uhd|fhd|4k|plus|live|backup|alt)\b"""), " ")
+            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(Regex("\\s{2,}"), " ")
+            .trim()
+    }
+
+    private fun findUntriedSiblingBackup(current: Channel): Channel? {
+        val base = normalizeChannelBaseName(current.name)
+        if (base.length < 3) return null
+        val pool = ChannelRepository.getCurrentChannels().ifEmpty { playlist }
+        return pool.firstOrNull { candidate ->
+            candidate.streamUrl != current.streamUrl &&
+                !triedBackupKeys.contains(candidate.streamUrl) &&
+                normalizeChannelBaseName(candidate.name) == base
+        }
+    }
+
+    private fun playChannel(
+        index: Int,
+        showZap: Boolean,
+        resetRetry: Boolean = true,
+        isBackupSwitch: Boolean = false
+    ) {
         if (playlist.isEmpty()) return
         cancelPendingRetry()
         currentIndex = ((index % playlist.size) + playlist.size) % playlist.size
@@ -321,6 +376,10 @@ class PlayerActivity : AppCompatActivity() {
         detectedHeight = 0
         if (resetRetry) {
             autoRetriedForCurrent = false
+            useAlternateUserAgent = false
+        }
+        if (!isBackupSwitch) {
+            triedBackupKeys.clear()
         }
 
         binding.errorOverlay.visibility = View.GONE
@@ -334,22 +393,36 @@ class PlayerActivity : AppCompatActivity() {
             showZapBanner(ch)
         }
 
+        playChannelDirect(ch)
+    }
+
+    private fun playChannelDirect(ch: Channel) {
         val exo = player ?: return
 
         val headers = HashMap<String, String>()
+        headers["Accept"] = "*/*"
         if (!ch.referrer.isNullOrBlank()) {
             headers["Referer"] = ch.referrer
         }
-        val userAgent = ch.userAgent?.takeIf { it.isNotBlank() }
-            ?: "Mozilla/5.0 (Linux; Android TV; MiTV4A) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
+        val chromeUa =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        val userAgent = if (useAlternateUserAgent) {
+            chromeUa
+        } else {
+            ch.userAgent?.takeIf { it.isNotBlank() } ?: chromeUa
+        }
 
         val dsFactory = OkHttpDataSource.Factory(sharedHttpClient)
             .setUserAgent(userAgent)
             .setDefaultRequestProperties(headers)
 
         val mediaSourceFactory = DefaultMediaSourceFactory(dsFactory)
-        val mediaItem = MediaItem.fromUri(ch.streamUrl)
-        val mediaSource = mediaSourceFactory.createMediaSource(mediaItem)
+        val itemBuilder = MediaItem.Builder().setUri(ch.streamUrl)
+        // Explicit HLS MIME hint helps CDNs serving .m3u8 as text/plain
+        if (ch.streamUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
+            itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        }
+        val mediaSource = mediaSourceFactory.createMediaSource(itemBuilder.build())
 
         exo.setMediaSource(mediaSource)
         exo.volume = if (isMuted) 0f else 1f
@@ -903,8 +976,8 @@ class PlayerActivity : AppCompatActivity() {
         // Shared across zaps & player restarts to save RAM and reuse TCP/TLS connections
         private val sharedHttpClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
-                .connectTimeout(12, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true)
