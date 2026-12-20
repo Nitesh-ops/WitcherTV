@@ -20,7 +20,10 @@ class PrefsManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_PLAYLIST_URL, value.trim()).apply()
 
     var updateManifestUrl: String
-        get() = prefs.getString(KEY_UPDATE_URL, "").orEmpty().trim()
+        get() = prefs.getString(KEY_UPDATE_URL, DEFAULT_UPDATE_URL)
+            ?.trim()
+            ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+            ?: DEFAULT_UPDATE_URL
         set(value) = prefs.edit().putString(KEY_UPDATE_URL, value.trim()).apply()
 
     var lastChannelKey: String?
@@ -72,6 +75,7 @@ class PrefsManager(context: Context) {
 
     companion object {
         const val DEFAULT_PLAYLIST_URL = "https://iptv-org.github.io/iptv/countries/in.m3u"
+        const val DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/Nitesh-ops/WitcherTV/main/update.json"
 
         private const val KEY_QUALITY = "quality_mode"
         private const val KEY_PLAYLIST_URL = "playlist_url"

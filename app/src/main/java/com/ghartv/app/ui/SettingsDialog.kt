@@ -71,6 +71,7 @@ class SettingsDialog(
 
         binding.btnResetPlaylist.setOnClickListener {
             binding.etPlaylistUrl.setText(PrefsManager.DEFAULT_PLAYLIST_URL)
+            binding.etUpdateUrl.setText(PrefsManager.DEFAULT_UPDATE_URL)
             Toast.makeText(context, context.getString(R.string.toast_default_url_restored), Toast.LENGTH_SHORT).show()
         }
 

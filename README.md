@@ -51,3 +51,18 @@ Double-click **[install_on_mitv.bat](install_on_mitv.bat)** and enter your Mi TV
 2. Plug it into your Mi TV 4A.
 3. Open a file manager app on the TV (like *File Commander* or *TV File Manager*), select `WitcherTV.apk`, allow *Install from unknown sources* when prompted, and install.
 4. **WitcherTV** will appear in your Apps row with its TV banner!
+
+## Publishing Future One-Click OTA Updates
+`WitcherTV` checks `https://raw.githubusercontent.com/Nitesh-ops/WitcherTV/main/update.json` automatically whenever a user taps **Update** on the Home screen.
+
+To release a new version (e.g. `v1.1.0`):
+1. Bump `versionCode` (e.g. `1` → `2`) and `versionName` (`"1.0.0"` → `"1.1.0"`) in `app/build.gradle.kts`.
+2. Rebuild with the **same release keystore** (`keystore/witchertv-release.jks` + `keystore.properties`):
+   ```bat
+   .\gradlew.bat assembleRelease
+   ```
+3. Copy `app\build\outputs\apk\release\WitcherTV.apk` to the repo root, then publish a GitHub Release tagged `v1.1.0` attaching `WitcherTV.apk`:
+   ```bat
+   gh release create v1.1.0 WitcherTV.apk --title "WitcherTV v1.1.0" --notes "What's new"
+   ```
+4. Update `update.json` with the new `versionCode`, `versionName`, `apkUrl`, and `changelog`, then push to `main`. Everyone who taps **Update** in the app will automatically see the new version and download/install it in place!
