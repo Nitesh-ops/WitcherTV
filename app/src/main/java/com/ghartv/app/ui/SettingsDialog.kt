@@ -31,6 +31,8 @@ class SettingsDialog(
     private var selectedQuality: QualityMode = prefs.qualityMode
     private var selectedLanguage: String = prefs.appLanguage
     private var autoPlayLast: Boolean = prefs.autoPlayLastChannel
+    private var navSounds: Boolean = prefs.navSoundsEnabled
+    private var livePreview: Boolean = prefs.livePreviewEnabled
     private var hideGeo: Boolean = prefs.hideGeoBlocked
     private var hideDead: Boolean = prefs.hideDeadChannels
     private var autoSkip: Boolean = prefs.autoSkipOffline
@@ -83,6 +85,8 @@ class SettingsDialog(
         binding.btnQual480.setOnClickListener { selectQuality(QualityMode.SD_480) }
 
         binding.btnToggleAutoPlay.setOnClickListener { autoPlayLast = !autoPlayLast; refreshAllToggles() }
+        binding.btnToggleNavSounds.setOnClickListener { navSounds = !navSounds; refreshAllToggles() }
+        binding.btnToggleLivePreview.setOnClickListener { livePreview = !livePreview; refreshAllToggles() }
         binding.btnToggleHideGeo.setOnClickListener { hideGeo = !hideGeo; refreshAllToggles() }
         binding.btnToggleHideDead.setOnClickListener { hideDead = !hideDead; refreshAllToggles() }
         binding.btnToggleAutoSkip.setOnClickListener { autoSkip = !autoSkip; refreshAllToggles() }
@@ -198,6 +202,8 @@ class SettingsDialog(
             prefs.appLanguage = selectedLanguage
             prefs.qualityMode = selectedQuality
             prefs.autoPlayLastChannel = autoPlayLast
+            prefs.navSoundsEnabled = navSounds
+            prefs.livePreviewEnabled = livePreview
             prefs.hideGeoBlocked = hideGeo
             prefs.hideDeadChannels = hideDead
             prefs.autoSkipOffline = autoSkip
@@ -344,6 +350,8 @@ class SettingsDialog(
 
     private fun refreshAllToggles() {
         setToggleText(binding.tvAutoPlayState, autoPlayLast)
+        setToggleText(binding.tvNavSoundsState, navSounds)
+        setToggleText(binding.tvLivePreviewState, livePreview)
         setToggleText(binding.tvHideGeoState, hideGeo)
         setToggleText(binding.tvHideDeadState, hideDead)
         setToggleText(binding.tvAutoSkipState, autoSkip)

@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.2.0",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.2.0/WitcherTV.apk",
-  "changelog": "v1.2.0 update: Added Chromecast (Google Cast) support for Android phones and tablets. Cast live channels directly to Chromecast, Google TV, or Android TV on the same Wi-Fi with remote controls (Play/Pause, Prev/Next, Channel drawer, Stop Casting). Cast icon and SDK remain completely hidden and inactive on Android TV devices."
+  "versionCode": 6,
+  "versionName": "1.3.0",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.0/WitcherTV.apk",
+  "changelog": "v1.3.0 update: New Obsidian & Cinema Crimson UI redesign with borderless glass controls, smoked-graphite channel stages, and a sleek Continue Watching hero card. Added live muted video preview on focused channel cards (480p, single decoder, Settings toggle), animated startup splash loader, one-time 3-second auto-fading update notification, new TV app icon & adaptive launcher icon/banner, subtle UI navigation sounds (with Settings toggle), and moved Quality into Settings for a cleaner navbar."
 }

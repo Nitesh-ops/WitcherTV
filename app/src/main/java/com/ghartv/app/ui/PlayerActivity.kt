@@ -65,6 +65,7 @@ import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.ActivityPlayerBinding
 import com.ghartv.app.util.LocaleHelper
+import com.ghartv.app.util.SoundEffects
 import com.ghartv.app.util.LogoLoader
 import com.ghartv.app.util.TimeFormat
 import com.ghartv.app.util.TvHomeChannels
@@ -1657,6 +1658,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
+            SoundEffects.playForKeyEvent(event, prefs)
             val keyCode = event.keyCode
             val osdOpen = binding.osdOverlay.visibility == View.VISIBLE
             val sidePanelOpen = anySidePanelOpen()

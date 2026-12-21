@@ -11,7 +11,7 @@ Ad-free, zero-tracker, parent-friendly live Indian TV app built in native **Kotl
 ---
 
 ## Features Built & Verified
-- **Zero Ads / Zero Trackers / Zero Login** — Lightweight native Android Views + Media3 ExoPlayer (`6.39 MB` signed release APK).
+- **Zero Ads / Zero Trackers / Zero Login** — Lightweight native Android Views + Media3 ExoPlayer (`8.27 MB` signed release APK).
 - **822+ Free-to-Air Indian Channels** — Bundled offline seed (`app/src/main/res/raw/default_channels.m3u`, from `iptv-org` `countries/in.m3u`) with daily background refresh and custom legal M3U URL support in Settings.
 - **Hindi Channels First** — Smart parser (`M3uParser.kt`) sorts Hindi & National channels first across every category, followed by North/West (Marathi, Gujarati, Punjabi, Bhojpuri), East (Bengali, Odia, Assamese), South (Tamil, Telugu, Kannada, Malayalam), and Urdu/English.
 - **Video Quality Modes** — **Auto** (adaptive bitrate), **1080p Full HD**, **720p HD**, and **480p Data Saver**, with live detected resolution readout (`AUTO • 1080p`).
@@ -24,6 +24,7 @@ Ad-free, zero-tracker, parent-friendly live Indian TV app built in native **Kotl
   - **Player**: `Up/Down` or `Ch+/Ch-` zaps immediately • `Left` channel drawer • `Right` quality picker • `OK` full OSD (with horizontally scrollable buttons for phones) • `0–9` channel # • `Back` closes overlay / exits cleanly.
 - **Universal TV + Phone Layout** — `android:screenOrientation="unspecified"` with `layout/activity_main.xml` (4-col TV / 3-col landscape phone) and `layout-port/activity_main.xml` (2-col portrait phone, scrollable header controls). Responsive dialogs capped via `window.setLayout(...)` + `ScrollView`.
 - **One-Click OTA In-App Updates** — Checks channel playlist diff (new/updated/removed counts + Clear Logo Cache) and fetches `update.json` with `?t=<timestamp>` cache-busting. Big full-width **`Download & Install Update`** button downloads the APK with progress % and launches Android's `FileProvider` installer (checks `canRequestPackageInstalls()` on Android 8+).
+- **Chromecast / Google Cast (Phones & Tablets Only)** — Uses Google's built-in Default Media Receiver (`CastOptionsProvider` + `CastManager`) so phones/tablets with Google Play Services can cast live channels directly to Chromecast, Google TV, or Android TV on the same Wi-Fi. Strictly hidden and never initialized on Android TV / leanback-only devices (`CastManager.isTvDevice`), keeping zero overhead on Mi TV 4A. Includes an always-visible Cast icon on phones/tablets, an active Home Cast banner with **Stop Casting**, and a Player remote-control overlay (Play/Pause, Prev/Next, Channel drawer, Stop Casting) with seamless ExoPlayer handoff and background TV playback.
 
 ---
 
@@ -41,6 +42,9 @@ C:\Nitesh- Data\MI TV App\
     ├── AndroidManifest.xml               # LAUNCHER + LEANBACK_LAUNCHER, permissions, FileProvider
     ├── java/com/ghartv/app/
     │   ├── GharTvApp.kt                  # Glide LOW memory mode for 1 GB RAM TV
+    │   ├── cast/
+    │   │   ├── CastOptionsProvider.kt    # Default Media Receiver config (phones/tablets only)
+    │   │   └── CastManager.kt            # TV/Play Services guard, MediaRouteButton, RemoteMediaClient
     │   ├── data/
     │   │   ├── Channel.kt                # Channel, QualityMode, ChannelCategory (EN+HI)
     │   │   ├── M3uParser.kt              # EXTVLCOPT headers, Hindi-first sort, dedup, categories
@@ -119,6 +123,7 @@ C:\Nitesh- Data\MI TV App\
 ## Known Limitations & Important History
 - **Paid / DRM channels** (Star Sports 1/2/3/Select HD, Sony Ten, Sports18, Colors, Zee Cinema) are not freely available as legal streams. Free-to-air sports included: `DD Sports`, `DD Sports HD`, `Star Sports Khel`, `Kabaddi 24x7`, `Pickleball Now`. Users can add any authorized M3U URL in **Settings**.
 - **Public IPTV links**: Some third-party `iptv-org` links occasionally go offline (404/timeout); `WitcherTV` auto-retries once, tries sibling HD/SD backups, and shows a calm error box with `Retry` / `Next Channel`.
+- **Chromecast header limitation**: Google's Default Media Receiver does not forward custom `User-Agent`/`Referer` headers from M3U entries. Most public HTTPS `.m3u8` channels cast directly; any stream that requires custom headers shows a toast error so you can switch to the next channel.
 - **Key fixes already applied**:
   - `v1.0.0`: Infinite 404 retry loop fixed (`resetRetry`), retry race condition on channel zap fixed, Devanagari regex `\b` bug fixed in `VoiceQueryMatcher`, coroutine leaks fixed in `UpdateDialog` & `UpdateManager`, `VoiceSearchDialog` lifecycle guards & `cancel()` before `destroy()`, RecyclerView `post{}` fix in `CategoryAdapter`, single-item favorite notify in `ChannelAdapter`, golden star tint bug, hardware mute icon sync, language-switch auto-play guard, shared `OkHttpClient`, `UseAppTint` lint fixes (0 errors).
   - `v1.0.1`: Hindi channels sorted first, full phone portrait mode (`layout-port/activity_main.xml`), automatic sibling backup stream fallback, HLS MIME hint + `Accept: */*` + Chrome UA retry.

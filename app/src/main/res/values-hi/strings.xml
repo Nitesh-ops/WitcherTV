@@ -27,8 +27,9 @@
     <string name="cd_refresh">चैनल अपडेट करें</string>
     <string name="cd_settings">सेटिंग्स</string>
     <string name="search_hint">चैनल खोजें (जैसे आज तक, डीडी, खेल)</string>
-    <string name="continue_label">जारी रखें:</string>
+    <string name="continue_label">जारी रखें • लाइव</string>
     <string name="continue_watching">आगे देखें</string>
+    <string name="btn_watch_now">अभी देखें</string>
     <string name="continue_meta">%1$s  •  देखने के लिए OK दबाएँ</string>
     <string name="category_heading">%1$s चैनल</string>
     <string name="search_heading">खोज: \"%1$s\"</string>
@@ -288,4 +289,11 @@
     <string name="cast_play">चलाएँ</string>
     <string name="cast_load_failed">यह चैनल टीवी पर कास्ट नहीं हो सका: %1$s</string>
     <string name="cast_home_banner">%1$s से जुड़ा है  •  कास्ट करने के लिए कोई चैनल चुनें</string>
+
+    <!-- स्प्लैश लोडर, अपडेट सूचना और नेविगेशन साउंड -->
+    <string name="splash_loading_subtitle">लाइव भारतीय चैनल लोड हो रहे हैं...</string>
+    <string name="update_toast_title">नया अपडेट उपलब्ध: v%1$s</string>
+    <string name="update_toast_hint">इंस्टॉल करने के लिए अपडेट बटन खोलें</string>
+    <string name="settings_nav_sounds">नेविगेशन साउंड (रिमोट क्लिक और फ़ोकस)</string>
+    <string name="settings_live_preview">फ़ोकस चैनल कार्ड पर लाइव म्यूट प्रीव्यू</string>
 </resources>

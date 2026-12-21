@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pure carbon-obsidian cinema base -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#121016"
+                android:centerColor="#0A0A0E"
+                android:endColor="#060608" />
+        </shape>
+    </item>
+    <!-- Subtle top-left ambient cinema crimson glow -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.18"
+                android:centerY="0.06"
+                android:gradientRadius="680dp"
+                android:startColor="#2CE11D48"
+                android:centerColor="#10E11D48"
+                android:endColor="#0009090C" />
+        </shape>
+    </item>
+    <!-- Whisper-subtle top-right dark violet atmospheric lift -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.88"
+                android:centerY="0.10"
+                android:gradientRadius="560dp"
+                android:startColor="#187C3AED"
+                android:endColor="#0009090C" />
+        </shape>
+    </item>
+</layer-list>

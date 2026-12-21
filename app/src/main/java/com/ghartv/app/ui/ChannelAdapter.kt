@@ -1,9 +1,12 @@
 package com.ghartv.app.ui
 
+import android.graphics.Outline
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
 import androidx.recyclerview.widget.RecyclerView
 import com.ghartv.app.R
 import com.ghartv.app.data.Channel
@@ -16,7 +19,9 @@ import com.ghartv.app.util.LogoLoader
 class ChannelAdapter(
     private val prefs: PrefsManager,
     private val onPlay: (Channel, List<Channel>, Int) -> Unit,
-    private val onChannelActions: (Channel) -> Unit
+    private val onChannelActions: (Channel) -> Unit,
+    private val onPreviewFocus: ((Channel, FrameLayout, View) -> Unit)? = null,
+    private val onPreviewClear: ((FrameLayout) -> Unit)? = null
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
     private var channels: List<Channel> = emptyList()
@@ -43,6 +48,13 @@ class ChannelAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val binding = ItemChannelBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        val radiusPx = 13f * parent.resources.displayMetrics.density
+        binding.logoStage.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+            }
+        }
+        binding.logoStage.clipToOutline = true
         return VH(binding)
     }
 
@@ -101,6 +113,11 @@ class ChannelAdapter(
         b.cardRoot.scaleY = if (focusedNow) 1.06f else 1.0f
         b.cardRoot.elevation = if (focusedNow) 12f else 0f
 
+        // Ensure recycled cards never carry stale live preview state
+        b.previewContainer.alpha = 0f
+        b.previewContainer.visibility = View.GONE
+        b.previewLiveBadge.visibility = View.GONE
+
         b.cardRoot.setOnFocusChangeListener { v, hasFocus ->
             v.animate()
                 .scaleX(if (hasFocus) 1.06f else 1.0f)
@@ -108,6 +125,13 @@ class ChannelAdapter(
                 .setDuration(120)
                 .start()
             v.elevation = if (hasFocus) 12f else 0f
+
+            val adapterPos = holder.bindingAdapterPosition
+            if (hasFocus && adapterPos != RecyclerView.NO_POSITION) {
+                onPreviewFocus?.invoke(channels[adapterPos], b.previewContainer, b.previewLiveBadge)
+            } else {
+                onPreviewClear?.invoke(b.previewContainer)
+            }
         }
 
         b.cardRoot.setOnClickListener {
@@ -140,6 +164,11 @@ class ChannelAdapter(
                 false
             }
         }
+    }
+
+    override fun onViewRecycled(holder: VH) {
+        super.onViewRecycled(holder)
+        onPreviewClear?.invoke(holder.binding.previewContainer)
     }
 
     override fun getItemCount(): Int = channels.size

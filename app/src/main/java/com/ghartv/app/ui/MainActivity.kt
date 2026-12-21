@@ -1,6 +1,9 @@
 package com.ghartv.app.ui
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -14,6 +17,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.KeyEvent
 import android.view.View
+import android.view.animation.LinearInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
@@ -21,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ghartv.app.R
@@ -33,15 +38,20 @@ import com.ghartv.app.data.EpgRepository
 import com.ghartv.app.data.HealthRepository
 import com.ghartv.app.data.M3uParser
 import com.ghartv.app.data.PrefsManager
-import com.ghartv.app.data.QualityMode
+import com.ghartv.app.data.UpdateManager
 import com.ghartv.app.databinding.ActivityMainBinding
+import com.ghartv.app.util.LivePreviewPlayer
 import com.ghartv.app.util.LocaleHelper
+import com.ghartv.app.util.LogoLoader
+import com.ghartv.app.util.SoundEffects
 import com.ghartv.app.util.TimeFormat
 import com.ghartv.app.util.TvHomeChannels
 import com.ghartv.app.util.VoiceAction
 import com.ghartv.app.util.VoiceQueryMatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@androidx.annotation.OptIn(UnstableApi::class)
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -49,15 +59,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var channelAdapter: ChannelAdapter
     private lateinit var recentAdapter: RecentChannelAdapter
+    private lateinit var livePreview: LivePreviewPlayer
 
     private var allChannels: List<Channel> = emptyList()
     private var visibleChannels: List<Channel> = emptyList()
     private var currentCategory: ChannelCategory = ChannelCategory.ALL
     private var searchQuery: String = ""
     private var autoPlayTriggered = false
+    private var splashShown = false
+    private var splashStartMs = 0L
+    private var splashRingAnimator: ObjectAnimator? = null
+    private var splashGlowAnimator: ObjectAnimator? = null
+    private var updateCheckStarted = false
     private var lastBackPressMs = 0L
 
     private val handler = Handler(Looper.getMainLooper())
+    private val hideUpdateToastRunnable = Runnable { fadeOutUpdateToast() }
     private val clockRunnable = object : Runnable {
         override fun run() {
             binding.tvClock.text = TimeFormat.nowTime()
@@ -169,10 +186,18 @@ class MainActivity : AppCompatActivity() {
         LocaleHelper.applyLocale(this)
         super.onCreate(savedInstanceState)
         autoPlayTriggered = savedInstanceState?.getBoolean(KEY_AUTO_PLAY_DONE, false) == true
+        splashShown = savedInstanceState?.getBoolean(KEY_SPLASH_SHOWN, false) == true
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         prefs = PrefsManager(this)
+        SoundEffects.init(this)
+        livePreview = LivePreviewPlayer(this)
+        if (!splashShown) {
+            startSplashAnimations()
+        } else {
+            binding.splashOverlay.visibility = View.GONE
+        }
         setupHeaderActions()
         setupRecentStrip()
         setupCategories()
@@ -192,6 +217,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_AUTO_PLAY_DONE, autoPlayTriggered)
+        outState.putBoolean(KEY_SPLASH_SHOWN, splashShown)
     }
 
     override fun onResume() {
@@ -199,7 +225,6 @@ class MainActivity : AppCompatActivity() {
         handler.post(clockRunnable)
         CastManager.addListener(castListener)
         updateCastBanner()
-        updateQualityButton()
         updateFilterButtons()
         if (allChannels.isNotEmpty()) {
             refreshFavoritesAndContinue()
@@ -209,9 +234,118 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        livePreview.stop()
         CastManager.removeListener(castListener)
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(numberTuneRunnable)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        livePreview.release()
+        stopSplashAnimations()
+        handler.removeCallbacks(hideUpdateToastRunnable)
+    }
+
+    private fun startSplashAnimations() {
+        splashStartMs = System.currentTimeMillis()
+        binding.splashOverlay.visibility = View.VISIBLE
+        binding.splashOverlay.alpha = 1f
+        binding.splashOverlay.scaleX = 1f
+        binding.splashOverlay.scaleY = 1f
+
+        splashRingAnimator?.cancel()
+        splashRingAnimator = ObjectAnimator.ofFloat(binding.splashLoaderRing, View.ROTATION, 0f, 360f).apply {
+            duration = 1600L
+            interpolator = LinearInterpolator()
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+
+        splashGlowAnimator?.cancel()
+        val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.92f, 1.12f)
+        val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.92f, 1.12f)
+        val alpha = PropertyValuesHolder.ofFloat(View.ALPHA, 0.65f, 1.0f)
+        splashGlowAnimator = ObjectAnimator.ofPropertyValuesHolder(binding.splashGlow, scaleX, scaleY, alpha).apply {
+            duration = 1300L
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+
+        binding.tvSplashTitle.alpha = 0f
+        binding.tvSplashTitle.translationY = 16f
+        binding.tvSplashTitle.animate().alpha(1f).translationY(0f).setDuration(420L).start()
+
+        binding.tvSplashTagline.alpha = 0f
+        binding.tvSplashTagline.animate().alpha(1f).setStartDelay(160L).setDuration(420L).start()
+    }
+
+    private fun stopSplashAnimations() {
+        splashRingAnimator?.cancel()
+        splashRingAnimator = null
+        splashGlowAnimator?.cancel()
+        splashGlowAnimator = null
+    }
+
+    private fun revealHomeFromSplash(onRevealed: () -> Unit) {
+        if (splashShown || binding.splashOverlay.visibility != View.VISIBLE) {
+            splashShown = true
+            binding.splashOverlay.visibility = View.GONE
+            onRevealed()
+            return
+        }
+        splashShown = true
+        binding.splashOverlay.animate()
+            .alpha(0f)
+            .scaleX(1.04f)
+            .scaleY(1.04f)
+            .setDuration(380L)
+            .withEndAction {
+                stopSplashAnimations()
+                binding.splashOverlay.visibility = View.GONE
+                onRevealed()
+            }
+            .start()
+    }
+
+    private fun checkForAppUpdateNotification() {
+        if (updateCheckStarted) return
+        updateCheckStarted = true
+        lifecycleScope.launch {
+            val result = UpdateManager.checkAppUpdate(prefs.updateManifestUrl)
+            result.onSuccess { info ->
+                if (info != null && info.versionCode > prefs.lastNotifiedUpdateCode) {
+                    prefs.lastNotifiedUpdateCode = info.versionCode
+                    showOneTimeUpdateToast(info.versionName)
+                }
+            }
+        }
+    }
+
+    private fun showOneTimeUpdateToast(versionName: String) {
+        if (isFinishing || isDestroyed) return
+        handler.removeCallbacks(hideUpdateToastRunnable)
+        binding.tvUpdateToastTitle.text = getString(R.string.update_toast_title, versionName)
+        binding.updateToastBanner.visibility = View.VISIBLE
+        binding.updateToastBanner.alpha = 0f
+        binding.updateToastBanner.translationY = -18f
+        binding.updateToastBanner.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(300L)
+            .start()
+        handler.postDelayed(hideUpdateToastRunnable, 3000L)
+    }
+
+    private fun fadeOutUpdateToast() {
+        if (binding.updateToastBanner.visibility != View.VISIBLE) return
+        binding.updateToastBanner.animate()
+            .alpha(0f)
+            .translationY(-12f)
+            .setDuration(380L)
+            .withEndAction { binding.updateToastBanner.visibility = View.GONE }
+            .start()
     }
 
     private fun updateCastBanner() {
@@ -225,20 +359,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupHeaderActions() {
-        updateQualityButton()
         CastManager.setupCastButton(this, binding.btnCast)
         binding.btnCastBannerStop.setOnClickListener { CastManager.stopCasting() }
 
-        binding.btnHomeQuality.setOnClickListener {
-            val modes = QualityMode.entries
-            val nextIdx = (modes.indexOf(prefs.qualityMode) + 1) % modes.size
-            prefs.qualityMode = modes[nextIdx]
-            updateQualityButton()
-            Toast.makeText(
-                this,
-                getString(R.string.toast_quality_set, prefs.qualityMode.localizedLabel(this)),
-                Toast.LENGTH_SHORT
-            ).show()
+        binding.updateToastBanner.setOnClickListener {
+            handler.removeCallbacks(hideUpdateToastRunnable)
+            fadeOutUpdateToast()
+            binding.btnUpdate.performClick()
         }
 
         binding.btnVoiceSearch.setOnClickListener { startVoiceSearch() }
@@ -273,9 +400,6 @@ class MainActivity : AppCompatActivity() {
         val darkColor = ContextCompat.getColor(this, R.color.text_dark)
         val whiteColor = ContextCompat.getColor(this, R.color.text_primary)
 
-        binding.btnHomeQuality.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnHomeQuality.setTextColor(if (hasFocus) darkColor else whiteColor)
-        }
         binding.btnVoiceSearch.setOnFocusChangeListener { _, hasFocus ->
             binding.btnVoiceSearch.setColorFilter(if (hasFocus) darkColor else whiteColor)
         }
@@ -304,6 +428,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSettingsDialog() {
+        livePreview.stop()
         SettingsDialog(
             context = this,
             prefs = prefs,
@@ -314,7 +439,6 @@ class MainActivity : AppCompatActivity() {
                     recreate()
                     return@SettingsDialog
                 }
-                updateQualityButton()
                 updateVisibleCategories()
                 updateFilterButtons()
                 if (playlistChanged) {
@@ -374,13 +498,6 @@ class MainActivity : AppCompatActivity() {
                 ).show()
             }
         }
-    }
-
-    private fun updateQualityButton() {
-        binding.btnHomeQuality.text = getString(
-            R.string.quality_button,
-            prefs.qualityMode.localizedShortLabel(this)
-        )
     }
 
     private fun setupFilterButtons() {
@@ -472,7 +589,15 @@ class MainActivity : AppCompatActivity() {
                 }
                 launchPlayer(list, index, title)
             },
-            onChannelActions = { ch -> showChannelActionsDialog(ch) }
+            onChannelActions = { ch -> showChannelActionsDialog(ch) },
+            onPreviewFocus = { ch, container, badge ->
+                if (prefs.livePreviewEnabled && binding.splashOverlay.visibility != View.VISIBLE) {
+                    livePreview.schedulePreview(ch, container, badge)
+                }
+            },
+            onPreviewClear = { container ->
+                livePreview.clearIfMatches(container)
+            }
         )
         val spanCount = when {
             resources.configuration.screenWidthDp >= 900 -> 4
@@ -665,22 +790,40 @@ class MainActivity : AppCompatActivity() {
             applyFilter()
             binding.tvSyncStatus.text = ""
 
-            if (handleTvDeepLink(intent)) return@launch
+            if (!splashShown) {
+                val elapsed = System.currentTimeMillis() - splashStartMs
+                val remaining = (SPLASH_MIN_DURATION_MS - elapsed).coerceAtLeast(0L)
+                if (remaining > 0L) delay(remaining)
+            }
 
-            binding.rvChannels.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
-                firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
-            }, 120L)
+            if (handleTvDeepLink(intent)) {
+                stopSplashAnimations()
+                binding.splashOverlay.visibility = View.GONE
+                splashShown = true
+                return@launch
+            }
 
             if (!autoPlayTriggered && prefs.autoPlayLastChannel && allChannels.isNotEmpty()) {
                 val lastKey = prefs.lastChannelKey
                 val idx = allChannels.indexOfFirst { it.stableKey == lastKey }
                 if (idx >= 0) {
                     autoPlayTriggered = true
+                    stopSplashAnimations()
+                    binding.splashOverlay.visibility = View.GONE
+                    splashShown = true
                     launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this@MainActivity))
                     return@launch
                 }
+            }
+
+            revealHomeFromSplash {
+                if (isFinishing || isDestroyed) return@revealHomeFromSplash
+                binding.rvChannels.postDelayed({
+                    if (isFinishing || isDestroyed) return@postDelayed
+                    val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
+                    firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
+                }, 80L)
+                checkForAppUpdateNotification()
             }
 
             if (ChannelRepository.shouldAutoRefresh(prefs)) {
@@ -851,17 +994,22 @@ class MainActivity : AppCompatActivity() {
     private fun refreshFavoritesAndContinue() {
         channelAdapter.updateFavorites(prefs.getOrderedFavorites())
 
-        // Continue Watching banner
+        // Continue Watching Cinema Hero Card
         val lastKey = prefs.lastChannelKey
         val lastIdx = allChannels.indexOfFirst { it.stableKey == lastKey }
         if (lastIdx >= 0) {
             val ch = allChannels[lastIdx]
             binding.continueBanner.visibility = View.VISIBLE
-            binding.tvContinueName.text = "${ch.number.toString().padStart(2, '0')}  ${ch.name}"
-            binding.tvContinueMeta.text = getString(
-                R.string.continue_meta,
-                ch.category.localizedName(this)
-            )
+            binding.tvContinueName.text = ch.name
+            binding.tvContinueMeta.text = "CH ${ch.number.toString().padStart(2, '0')}  •  ${ch.category.localizedName(this)}  •  ${ch.language}"
+            LogoLoader.load(ch, binding.ivContinueLogo, binding.tvContinueFallback)
+            binding.continueBanner.setOnFocusChangeListener { v, hasFocus ->
+                v.animate()
+                    .scaleX(if (hasFocus) 1.015f else 1.0f)
+                    .scaleY(if (hasFocus) 1.015f else 1.0f)
+                    .setDuration(140)
+                    .start()
+            }
             binding.continueBanner.setOnClickListener {
                 launchPlayer(allChannels, lastIdx, ChannelCategory.ALL.localizedName(this))
             }
@@ -882,6 +1030,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchPlayer(playlist: List<Channel>, startIndex: Int, listTitle: String) {
         if (playlist.isEmpty()) return
+        livePreview.stop()
         handler.removeCallbacks(numberTuneRunnable)
         numberBuffer.clear()
 
@@ -918,6 +1067,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
+            if (binding.splashOverlay.visibility == View.VISIBLE) {
+                return event.keyCode != KeyEvent.KEYCODE_BACK
+            }
+            SoundEffects.playForKeyEvent(event, prefs)
             val inTextField = currentFocus is android.widget.EditText
             if (!inTextField && event.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
                 val digit = event.keyCode - KeyEvent.KEYCODE_0
@@ -965,5 +1118,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_AUTO_PLAY_DONE = "key_auto_play_done"
+        private const val KEY_SPLASH_SHOWN = "key_splash_shown"
+        private const val SPLASH_MIN_DURATION_MS = 1450L
     }
 }

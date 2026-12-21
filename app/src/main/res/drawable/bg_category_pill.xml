@@ -2,20 +2,23 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/accent_focus" />
+            <gradient
+                android:angle="0"
+                android:startColor="#FF3B5C"
+                android:endColor="#E11D48" />
             <corners android:radius="24dp" />
         </shape>
     </item>
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/bg_pill_selected" />
-            <stroke android:width="2dp" android:color="@color/accent_focus" />
+            <solid android:color="#30E11D48" />
+            <stroke android:width="1.5dp" android:color="#FFFF4D6D" />
             <corners android:radius="24dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/bg_pill_inactive" />
+            <solid android:color="#12FFFFFF" />
             <corners android:radius="24dp" />
         </shape>
     </item>

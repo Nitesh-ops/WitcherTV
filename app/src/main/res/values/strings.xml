@@ -27,8 +27,9 @@
     <string name="cd_refresh">Update Channels</string>
     <string name="cd_settings">Settings</string>
     <string name="search_hint">Search channels (e.g. Aaj Tak, DD, Sports)</string>
-    <string name="continue_label">CONTINUE:</string>
+    <string name="continue_label">RESUME LIVE</string>
     <string name="continue_watching">Continue Watching</string>
+    <string name="btn_watch_now">Watch Now</string>
     <string name="continue_meta">%1$s  •  Press OK to watch</string>
     <string name="category_heading">%1$s Channels</string>
     <string name="search_heading">Search: \"%1$s\"</string>
@@ -288,4 +289,11 @@
     <string name="cast_play">Play</string>
     <string name="cast_load_failed">Could not cast this channel on TV: %1$s</string>
     <string name="cast_home_banner">Connected to %1$s  •  Tap any channel to cast</string>
+
+    <!-- Splash Loader, Update Notification & Navigation Sounds -->
+    <string name="splash_loading_subtitle">Loading live Indian channels...</string>
+    <string name="update_toast_title">Update Available: v%1$s</string>
+    <string name="update_toast_hint">Open Update to download &amp; install</string>
+    <string name="settings_nav_sounds">Navigation sounds (remote click &amp; focus)</string>
+    <string name="settings_live_preview">Live muted preview on focused channel card</string>
 </resources>

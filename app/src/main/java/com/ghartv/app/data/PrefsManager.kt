@@ -67,6 +67,19 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_PLAY_LAST, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_PLAY_LAST, value).apply()
 
+    var navSoundsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NAV_SOUNDS, true)
+        set(value) = prefs.edit().putBoolean(KEY_NAV_SOUNDS, value).apply()
+
+    var livePreviewEnabled: Boolean
+        get() = prefs.getBoolean(KEY_LIVE_PREVIEW, true)
+        set(value) = prefs.edit().putBoolean(KEY_LIVE_PREVIEW, value).apply()
+
+    /** Highest app update versionCode for which the one-time fade notification was shown. */
+    var lastNotifiedUpdateCode: Int
+        get() = prefs.getInt(KEY_LAST_NOTIFIED_UPDATE_CODE, 0)
+        set(value) = prefs.edit().putInt(KEY_LAST_NOTIFIED_UPDATE_CODE, value).apply()
+
     var hideGeoBlocked: Boolean
         get() = prefs.getBoolean(KEY_HIDE_GEO, false)
         set(value) = prefs.edit().putBoolean(KEY_HIDE_GEO, value).apply()
@@ -345,6 +358,8 @@ class PrefsManager(context: Context) {
             put("appLanguage", appLanguage)
             put("audioBoostMb", audioBoostMb)
             put("autoPlayLastChannel", autoPlayLastChannel)
+            put("navSoundsEnabled", navSoundsEnabled)
+            put("livePreviewEnabled", livePreviewEnabled)
             put("hideGeoBlocked", hideGeoBlocked)
             put("hideDeadChannels", hideDeadChannels)
             put("autoSkipOffline", autoSkipOffline)
@@ -379,6 +394,8 @@ class PrefsManager(context: Context) {
         if (json.has("appLanguage")) appLanguage = json.optString("appLanguage")
         if (json.has("audioBoostMb")) audioBoostMb = json.optInt("audioBoostMb", 600)
         if (json.has("autoPlayLastChannel")) autoPlayLastChannel = json.optBoolean("autoPlayLastChannel")
+        if (json.has("navSoundsEnabled")) navSoundsEnabled = json.optBoolean("navSoundsEnabled", true)
+        if (json.has("livePreviewEnabled")) livePreviewEnabled = json.optBoolean("livePreviewEnabled", true)
         if (json.has("hideGeoBlocked")) hideGeoBlocked = json.optBoolean("hideGeoBlocked")
         if (json.has("hideDeadChannels")) hideDeadChannels = json.optBoolean("hideDeadChannels")
         if (json.has("autoSkipOffline")) autoSkipOffline = json.optBoolean("autoSkipOffline")
@@ -456,6 +473,9 @@ class PrefsManager(context: Context) {
         private const val KEY_PREV_CHANNEL = "prev_channel_key"
         private const val KEY_RECENT_CHANNELS = "recent_channels_json"
         private const val KEY_AUTO_PLAY_LAST = "auto_play_last"
+        private const val KEY_NAV_SOUNDS = "nav_sounds_enabled"
+        private const val KEY_LIVE_PREVIEW = "live_preview_enabled"
+        private const val KEY_LAST_NOTIFIED_UPDATE_CODE = "last_notified_update_code"
         private const val KEY_HIDE_GEO = "hide_geo_blocked"
         private const val KEY_HIDE_DEAD = "hide_dead_channels"
         private const val KEY_AUTO_SKIP_OFFLINE = "auto_skip_offline"

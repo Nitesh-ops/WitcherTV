@@ -1,30 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Living-room high-contrast dark palette -->
-    <color name="bg_primary">#0B0F19</color>
-    <color name="bg_secondary">#121826</color>
-    <color name="bg_card">#1A2235</color>
-    <color name="bg_card_focused">#25324E</color>
-    <color name="bg_overlay">#CC090D16</color>
-    <color name="bg_osd_panel">#E6101624</color>
-    <color name="bg_pill_inactive">#1E273B</color>
-    <color name="bg_pill_selected">#2A3A59</color>
+    <!-- Obsidian & Cinema Crimson palette (Netflix / YouTube TV vibe) -->
+    <color name="bg_primary">#09090C</color>
+    <color name="bg_secondary">#111116</color>
+    <color name="bg_card">#16161D</color>
+    <color name="bg_card_focused">#24171D</color>
+    <color name="bg_overlay">#E0070709</color>
+    <color name="bg_osd_panel">#EC0D0D12</color>
+    <color name="bg_pill_inactive">#18FFFFFF</color>
+    <color name="bg_pill_selected">#30E11D48</color>
 
-    <!-- Warm amber/saffron focus ring — unmistakable from the sofa -->
-    <color name="accent_focus">#FFB300</color>
-    <color name="accent_focus_soft">#33FFB300</color>
-    <color name="accent_saffron">#FF7A00</color>
-    <color name="accent_live">#EF4444</color>
+    <!-- Cinema Crimson & Rose Glow accents -->
+    <color name="accent_focus">#FF3B5C</color>
+    <color name="accent_focus_deep">#E11D48</color>
+    <color name="accent_focus_soft">#2EFF3B5C</color>
+    <color name="accent_saffron">#FB7185</color>
+    <color name="accent_live">#FF3B5C</color>
     <color name="accent_green">#22C55E</color>
     <color name="accent_blue">#38BDF8</color>
-    <color name="accent_star">#FFD54F</color>
+    <color name="accent_star">#FBBF24</color>
 
-    <!-- High-contrast typography -->
+    <!-- Crisp high-contrast cinema typography -->
     <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#CBD5E1</color>
-    <color name="text_muted">#94A3B8</color>
-    <color name="text_dark">#0B0F19</color>
+    <color name="text_secondary">#D4D4D8</color>
+    <color name="text_muted">#8E909A</color>
+    <color name="text_dark">#FFFFFF</color>
+    <color name="text_on_light">#18181B</color>
 
-    <color name="divider">#28344B</color>
+    <color name="divider">#23232C</color>
+    <color name="stroke_subtle">#1EFFFFFF</color>
     <color name="transparent">#00000000</color>
 </resources>

@@ -3,44 +3,82 @@
     android:height="180dp"
     android:viewportWidth="320"
     android:viewportHeight="180">
-    <!-- Background -->
     <path
-        android:fillColor="#0E1525"
+        android:fillColor="#09090C"
         android:pathData="M0,0h320v180h-320z" />
-    <!-- Saffron glow bar -->
     <path
-        android:fillColor="#FF7A00"
-        android:pathData="M0,170h320v10h-320z" />
-    <!-- Subtle geometric accent -->
+        android:fillColor="#1A0D13"
+        android:pathData="M180,0L320,0L320,180L110,180Z" />
     <path
-        android:fillColor="#1A2640"
-        android:pathData="M210,0L320,0L320,170L155,170Z" />
-    <!-- TV Screen Icon -->
+        android:fillColor="#261019"
+        android:pathData="M245,0L320,0L320,180L195,180Z" />
     <path
-        android:fillColor="#FFB300"
-        android:pathData="M48,54h72c6.6,0 12,5.4 12,12v44c0,6.6 -5.4,12 -12,12H48c-6.6,0 -12,-5.4 -12,-12V66c0,-6.6 5.4,-12 12,-12z" />
+        android:fillColor="#E11D48"
+        android:pathData="M0,174h220v6h-220z" />
     <path
-        android:fillColor="#0E1525"
-        android:pathData="M50,64h68c2.2,0 4,1.8 4,4v40c0,2.2 -1.8,4 -4,4H50c-2.2,0 -4,-1.8 -4,-4V68c0,-2.2 1.8,-4 4,-4z" />
-    <!-- Play triangle inside TV -->
+        android:fillColor="#FB7185"
+        android:pathData="M220,174h100v6h-100z" />
     <path
-        android:fillColor="#FFB300"
-        android:pathData="M76,75l22,13l-22,13z" />
-    <!-- TV Stand -->
+        android:fillColor="#2B111B"
+        android:pathData="M90,32a58,58 0 1,0 0,116a58,58 0 1,0 0,-116z" />
     <path
-        android:fillColor="#FFB300"
-        android:pathData="M68,128h32v5h-32z" />
-    <!-- Decorative signal bars representing "Ghar TV" -->
+        android:pathData="M72,53L60,37"
+        android:strokeWidth="4"
+        android:strokeColor="#FB7185"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M108,53L120,37"
+        android:strokeWidth="4"
+        android:strokeColor="#E11D48"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FDA4AF"
+        android:pathData="M60,34a3.5,3.5 0 1,0 0,7a3.5,3.5 0 1,0 0,-7z" />
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M120,34a3.5,3.5 0 1,0 0,7a3.5,3.5 0 1,0 0,-7z" />
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M48,54h84c7.7,0 14,6.3 14,14v44c0,7.7 -6.3,14 -14,14H48c-7.7,0 -14,-6.3 -14,-14V68c0,-7.7 6.3,-14 14,-14z" />
+    <path
+        android:fillColor="#0E0E13"
+        android:pathData="M50,61h80c4.4,0 8,3.6 8,8v42c0,4.4 -3.6,8 -8,8H50c-4.4,0 -8,-3.6 -8,-8V69c0,-4.4 3.6,-8 8,-8z" />
+    <path
+        android:fillColor="#1A151B"
+        android:pathData="M50,61h54L60,119H50c-4.4,0 -8,-3.6 -8,-8V69c0,-4.4 3.6,-8 8,-8z" />
+    <path
+        android:fillColor="#26121A"
+        android:pathData="M90,71a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z" />
+    <path
+        android:pathData="M90,71a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z"
+        android:strokeWidth="2.5"
+        android:strokeColor="#FF3B5C" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M158,68h110v14h-110z" />
+        android:pathData="M84,80L102,90L84,100z" />
     <path
-        android:fillColor="#CBD5E1"
-        android:pathData="M158,92h80v8h-80z" />
+        android:fillColor="#FF3B5C"
+        android:pathData="M126,70a3.5,3.5 0 1,0 0,7a3.5,3.5 0 1,0 0,-7z" />
     <path
-        android:fillColor="#22C55E"
-        android:pathData="M158,110h36v14h-36z" />
+        android:fillColor="#E11D48"
+        android:pathData="M80,126h20v5h-20z" />
     <path
-        android:fillColor="#FFB300"
-        android:pathData="M202,110h42v14h-42z" />
+        android:fillColor="#2A2A35"
+        android:pathData="M62,131h56c2.2,0 4,1.8 4,4s-1.8,4 -4,4H62c-2.2,0 -4,-1.8 -4,-4s1.8,-4 4,-4z" />
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M78,134h24v2.5h-24z" />
+    <!-- Right side sleek brand accent bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M172,64h112v14c0,3.3 -2.7,6 -6,6H178c-3.3,0 -6,-2.7 -6,-6V64z" />
+    <path
+        android:fillColor="#A1A1AA"
+        android:pathData="M172,93h78v8c0,2.2 -1.8,4 -4,4H176c-2.2,0 -4,-1.8 -4,-4V93z" />
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M172,115h46v14c0,3.3 -2.7,6 -6,6H178c-3.3,0 -6,-2.7 -6,-6V115z" />
+    <path
+        android:fillColor="#27272A"
+        android:pathData="M226,115h46v14c0,3.3 -2.7,6 -6,6H232c-3.3,0 -6,-2.7 -6,-6V115z" />
 </vector>

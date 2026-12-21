@@ -3,19 +3,71 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Deep obsidian rounded squircle -->
     <path
-        android:fillColor="#111827"
-        android:pathData="M18,0h72c9.9,0 18,8.1 18,18v72c0,9.9 -8.1,18 -18,18H18c-9.9,0 -18,-8.1 -18,-18V18C0,8.1 8.1,0 18,0z" />
+        android:fillColor="#09090C"
+        android:pathData="M24,0h60c13.3,0 24,10.7 24,24v60c0,13.3 -10.7,24 -24,24H24c-13.3,0 -24,-10.7 -24,-24V24C0,10.7 10.7,0 24,0z" />
+    <!-- Subtle ambient crimson halo -->
     <path
-        android:fillColor="#FFB300"
-        android:pathData="M24,26h60c5.5,0 10,4.5 10,10v34c0,5.5 -4.5,10 -10,10H24c-5.5,0 -10,-4.5 -10,-10V36c0,-5.5 4.5,-10 10,-10z" />
+        android:fillColor="#261118"
+        android:pathData="M54,14a40,40 0 1,0 0,80a40,40 0 1,0 0,-80z" />
+    <!-- Sleek minimal antenna ears -->
     <path
-        android:fillColor="#0B0F19"
-        android:pathData="M26,34h56c2.2,0 4,1.8 4,4v30c0,2.2 -1.8,4 -4,4H26c-2.2,0 -4,-1.8 -4,-4V38c0,-2.2 1.8,-4 4,-4z" />
+        android:pathData="M41,26L33,15"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FB7185"
+        android:strokeLineCap="round" />
     <path
-        android:fillColor="#FFB300"
-        android:pathData="M47,42l19,11l-19,11z" />
+        android:pathData="M67,26L75,15"
+        android:strokeWidth="3.5"
+        android:strokeColor="#E11D48"
+        android:strokeLineCap="round" />
     <path
-        android:fillColor="#FF7A00"
-        android:pathData="M36,84h36v5h-36z" />
+        android:fillColor="#FDA4AF"
+        android:pathData="M33,13a2.8,2.8 0 1,0 0,5.6a2.8,2.8 0 1,0 0,-5.6z" />
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M75,13a2.8,2.8 0 1,0 0,5.6a2.8,2.8 0 1,0 0,-5.6z" />
+    <!-- Outer luminous cinema crimson TV bezel -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M23,26h62c6.6,0 12,5.4 12,12v34c0,6.6 -5.4,12 -12,12H23c-6.6,0 -12,-5.4 -12,-12V38c0,-6.6 5.4,-12 12,-12z" />
+    <!-- Top rim highlight -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M23,26h62c5.2,0 9.6,3.3 11.3,7.9C94.8,31 90.2,29 85,29H23c-5.2,0 -9.8,2 -11.3,4.9C13.4,29.3 17.8,26 23,26z" />
+    <!-- Dark glass TV screen -->
+    <path
+        android:fillColor="#0E0E13"
+        android:pathData="M24,31h60c4.4,0 8,3.6 8,8v32c0,4.4 -3.6,8 -8,8H24c-4.4,0 -8,-3.6 -8,-8V39c0,-4.4 3.6,-8 8,-8z" />
+    <!-- Subtle diagonal gloss on screen -->
+    <path
+        android:fillColor="#1A151B"
+        android:pathData="M24,31h42L32,79H24c-4.4,0 -8,-3.6 -8,-8V39c0,-4.4 3.6,-8 8,-8z" />
+    <!-- Glowing play button ring -->
+    <path
+        android:fillColor="#26121A"
+        android:pathData="M54,40a15,15 0 1,0 0,30a15,15 0 1,0 0,-30z" />
+    <path
+        android:pathData="M54,40a15,15 0 1,0 0,30a15,15 0 1,0 0,-30z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FF3B5C" />
+    <!-- Crisp pure white play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M49.5,47.5L63,55L49.5,62.5z" />
+    <!-- Live dot indicator -->
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M82,38a2.6,2.6 0 1,0 0,5.2a2.6,2.6 0 1,0 0,-5.2z" />
+    <!-- Sleek floating soundbar pedestal -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M47,84h14v4h-14z" />
+    <path
+        android:fillColor="#2A2A35"
+        android:pathData="M32,88h44c1.9,0 3.5,1.6 3.5,3.5S77.9,95 76,95H32c-1.9,0 -3.5,-1.6 -3.5,-3.5S30.1,88 32,88z" />
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M45,90.5h18v2h-18z" />
 </vector>
