@@ -48,11 +48,13 @@ object CastManager {
     private var castInitFailed = false
     private var lastKnownPlaying = false
 
+    @Suppress("DEPRECATION")
     fun isTvDevice(context: Context): Boolean {
         if (TvHomeChannels.isAndroidTv(context)) return true
         val pm = context.packageManager
-        return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
-            !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+        return pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
+            pm.hasSystemFeature("android.software.leanback_only") ||
+            pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
 
     fun isCastSupported(context: Context): Boolean {

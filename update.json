@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.3.1",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.1/WitcherTV.apk",
-  "changelog": "v1.3.1 update: Added TV-only Default Home Launcher mode using a disabled-by-default <activity-alias> (.TvHomeAlias) so Android phones stay untouched. On Android TV, open Settings -> TV Home Launcher (TV Only) to set WitcherTV as your default Home screen, plus quick escape buttons for Choose Home App, Open TV Settings, and Other TV Apps."
+  "versionCode": 8,
+  "versionName": "1.3.2",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.2/WitcherTV.apk",
+  "changelog": "v1.3.2 update: Fixed TV detection on Android TV / Mi TV devices that also report touchscreen support, and moved the TV Home Launcher (TV Only) section right to the top of Settings so it is immediately visible without scrolling."
 }
