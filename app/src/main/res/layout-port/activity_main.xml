@@ -360,32 +360,6 @@
             app:tint="@color/text_primary" />
     </LinearLayout>
 
-    <!-- Recently Watched Horizontal Strip -->
-    <LinearLayout
-        android:id="@+id/recentContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:text="@string/recent_heading"
-            android:textColor="@color/text_muted"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvRecent"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:clipChildren="false"
-            android:clipToPadding="false" />
-    </LinearLayout>
-
     <!-- Category Pills Strip -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCategories"

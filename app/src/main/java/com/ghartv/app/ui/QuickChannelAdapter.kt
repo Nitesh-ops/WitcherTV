@@ -13,7 +13,8 @@ class QuickChannelAdapter(
     private var items: List<Pair<Int, Channel>>,
     private var orderedFavorites: List<String>,
     private var activePlaylistIndex: Int,
-    private val onPick: (playlistIndex: Int) -> Unit
+    private val onPick: (playlistIndex: Int) -> Unit,
+    private val onFocusPreview: ((playlistIndex: Int) -> Unit)? = null
 ) : RecyclerView.Adapter<QuickChannelAdapter.VH>() {
 
     fun submit(
@@ -28,9 +29,19 @@ class QuickChannelAdapter(
     }
 
     fun updateState(newActiveIndex: Int, newOrderedFavorites: List<String>) {
+        val favsChanged = orderedFavorites != newOrderedFavorites
+        val oldActive = activePlaylistIndex
         activePlaylistIndex = newActiveIndex
         orderedFavorites = newOrderedFavorites
-        notifyDataSetChanged()
+        if (favsChanged) {
+            notifyDataSetChanged()
+            return
+        }
+        if (oldActive == newActiveIndex) return
+        val oldPos = items.indexOfFirst { it.first == oldActive }
+        val newPos = items.indexOfFirst { it.first == newActiveIndex }
+        if (oldPos >= 0) notifyItemChanged(oldPos, PAYLOAD_SELECTED)
+        if (newPos >= 0) notifyItemChanged(newPos, PAYLOAD_SELECTED)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -38,6 +49,15 @@ class QuickChannelAdapter(
             LayoutInflater.from(parent.context), parent, false
         )
         return VH(binding)
+    }
+
+    override fun onBindViewHolder(holder: VH, position: Int, payloads: MutableList<Any>) {
+        if (payloads.contains(PAYLOAD_SELECTED)) {
+            val originalIdx = items[position].first
+            holder.binding.quickRowRoot.isSelected = originalIdx == activePlaylistIndex
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
@@ -71,6 +91,15 @@ class QuickChannelAdapter(
 
         b.quickRowRoot.isSelected = originalIdx == activePlaylistIndex
 
+        b.quickRowRoot.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) {
+                    onFocusPreview?.invoke(items[pos].first)
+                }
+            }
+        }
+
         b.quickRowRoot.setOnClickListener {
             val pos = holder.bindingAdapterPosition
             if (pos != RecyclerView.NO_POSITION) onPick(items[pos].first)
@@ -80,4 +109,8 @@ class QuickChannelAdapter(
     override fun getItemCount(): Int = items.size
 
     class VH(val binding: ItemQuickChannelBinding) : RecyclerView.ViewHolder(binding.root)
+
+    companion object {
+        private const val PAYLOAD_SELECTED = "payload_selected"
+    }
 }

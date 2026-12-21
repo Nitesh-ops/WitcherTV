@@ -319,6 +319,7 @@ class PlayerActivity : AppCompatActivity() {
         CastManager.removeListener(castListener)
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(hideOsdRunnable)
+        handler.removeCallbacks(drawerPreviewRunnable)
         handler.removeCallbacks(hideZapRunnable)
         handler.removeCallbacks(hideGestureHudRunnable)
         handler.removeCallbacks(numberTuneRunnable)
@@ -1005,7 +1006,21 @@ class PlayerActivity : AppCompatActivity() {
         quickAdapter.submit(filtered, currentIndex, prefs.getOrderedFavorites())
     }
 
+    private var pendingDrawerPreviewIndex: Int = -1
+    private val drawerPreviewRunnable = Runnable {
+        val target = pendingDrawerPreviewIndex
+        pendingDrawerPreviewIndex = -1
+        if (target in playlist.indices &&
+            target != currentIndex &&
+            binding.channelDrawer.visibility == View.VISIBLE
+        ) {
+            playChannel(target, showZap = false)
+        }
+    }
+
     private fun closeDrawer() {
+        handler.removeCallbacks(drawerPreviewRunnable)
+        pendingDrawerPreviewIndex = -1
         binding.channelDrawer.visibility = View.GONE
     }
 
@@ -1217,8 +1232,24 @@ class PlayerActivity : AppCompatActivity() {
             orderedFavorites = prefs.getOrderedFavorites(),
             activePlaylistIndex = currentIndex,
             onPick = { pickedIdx ->
+                handler.removeCallbacks(drawerPreviewRunnable)
+                pendingDrawerPreviewIndex = -1
+                val alreadyPlaying = pickedIdx == currentIndex
                 closeDrawer()
-                playChannel(pickedIdx, showZap = true)
+                if (!alreadyPlaying) {
+                    playChannel(pickedIdx, showZap = true)
+                }
+            },
+            onFocusPreview = { focusedIdx ->
+                if (binding.channelDrawer.visibility == View.VISIBLE) {
+                    handler.removeCallbacks(drawerPreviewRunnable)
+                    if (focusedIdx != currentIndex) {
+                        pendingDrawerPreviewIndex = focusedIdx
+                        handler.postDelayed(drawerPreviewRunnable, 450L)
+                    } else {
+                        pendingDrawerPreviewIndex = -1
+                    }
+                }
             }
         )
         binding.rvQuickChannels.layoutManager = LinearLayoutManager(this)

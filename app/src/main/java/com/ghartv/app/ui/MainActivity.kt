@@ -59,7 +59,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: PrefsManager
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var channelAdapter: ChannelAdapter
-    private lateinit var recentAdapter: RecentChannelAdapter
     private lateinit var livePreview: LivePreviewPlayer
 
     private var allChannels: List<Channel> = emptyList()
@@ -201,7 +200,6 @@ class MainActivity : AppCompatActivity() {
             binding.splashOverlay.visibility = View.GONE
         }
         setupHeaderActions()
-        setupRecentStrip()
         setupCategories()
         setupFilterButtons()
         setupChannelsGrid()
@@ -545,19 +543,6 @@ class MainActivity : AppCompatActivity() {
             R.string.btn_hide_geo_dead,
             getString(if (cleanOn) R.string.filter_clean else R.string.filter_all_shown)
         )
-    }
-
-    private fun setupRecentStrip() {
-        recentAdapter = RecentChannelAdapter { ch ->
-            val idx = allChannels.indexOfFirst { it.stableKey == ch.stableKey }
-            if (idx >= 0) {
-                launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this))
-            }
-        }
-        binding.rvRecent.layoutManager =
-            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        binding.rvRecent.itemAnimator = null
-        binding.rvRecent.adapter = recentAdapter
     }
 
     private fun visibleCategoriesList(): List<ChannelCategory> {
@@ -1017,16 +1002,6 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             binding.continueBanner.visibility = View.GONE
-        }
-
-        // Recently Watched horizontal strip
-        val byKey = allChannels.associateBy { it.stableKey }
-        val recentList = prefs.getRecentChannelKeys().mapNotNull { byKey[it] }
-        if (recentList.size >= 2) {
-            binding.recentContainer.visibility = View.VISIBLE
-            recentAdapter.submit(recentList)
-        } else {
-            binding.recentContainer.visibility = View.GONE
         }
     }
 
