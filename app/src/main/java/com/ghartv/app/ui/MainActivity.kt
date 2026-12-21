@@ -46,6 +46,7 @@ import com.ghartv.app.util.LogoLoader
 import com.ghartv.app.util.SoundEffects
 import com.ghartv.app.util.TimeFormat
 import com.ghartv.app.util.TvHomeChannels
+import com.ghartv.app.util.TvLauncherHelper
 import com.ghartv.app.util.VoiceAction
 import com.ghartv.app.util.VoiceQueryMatcher
 import kotlinx.coroutines.delay
@@ -191,6 +192,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         prefs = PrefsManager(this)
+        TvLauncherHelper.ensureDisabledOnPhone(this)
         SoundEffects.init(this)
         livePreview = LivePreviewPlayer(this)
         if (!splashShown) {

@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.3.0",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.0/WitcherTV.apk",
-  "changelog": "v1.3.0 update: New Obsidian & Cinema Crimson UI redesign with borderless glass controls, smoked-graphite channel stages, and a sleek Continue Watching hero card. Added live muted video preview on focused channel cards (480p, single decoder, Settings toggle), animated startup splash loader, one-time 3-second auto-fading update notification, new TV app icon & adaptive launcher icon/banner, subtle UI navigation sounds (with Settings toggle), and moved Quality into Settings for a cleaner navbar."
+  "versionCode": 7,
+  "versionName": "1.3.1",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.1/WitcherTV.apk",
+  "changelog": "v1.3.1 update: Added TV-only Default Home Launcher mode using a disabled-by-default <activity-alias> (.TvHomeAlias) so Android phones stay untouched. On Android TV, open Settings -> TV Home Launcher (TV Only) to set WitcherTV as your default Home screen, plus quick escape buttons for Choose Home App, Open TV Settings, and Other TV Apps."
 }

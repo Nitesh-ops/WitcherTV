@@ -17,6 +17,7 @@ import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.DialogSettingsBinding
 import com.ghartv.app.util.LocaleHelper
+import com.ghartv.app.util.TvLauncherHelper
 
 class SettingsDialog(
     context: Context,
@@ -53,6 +54,13 @@ class SettingsDialog(
         window?.setLayout(widthPx, maxHeightPx)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::binding.isInitialized && TvLauncherHelper.isTv(context)) {
+            refreshTvLauncherState()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -67,6 +75,7 @@ class SettingsDialog(
         refreshLanguageButtons()
         refreshQualityButtons()
         refreshAllToggles()
+        setupTvLauncherSection()
         refreshParentalButtons()
         renderPlaylists()
 
@@ -166,7 +175,10 @@ class SettingsDialog(
             binding.btnAddPlaylist,
             binding.btnExportBackup,
             binding.btnImportBackup,
-            binding.btnResetHealthStats
+            binding.btnResetHealthStats,
+            binding.btnChooseHomeApp,
+            binding.btnOpenTvSettings,
+            binding.btnOtherTvApps
         ).forEach { btn ->
             btn.setOnFocusChangeListener { _, hasFocus ->
                 btn.setTextColor(if (hasFocus) darkColor else whiteColor)
@@ -301,6 +313,61 @@ class SettingsDialog(
             }
             .setPositiveButton(R.string.btn_done) { _, _ -> refreshParentalButtons() }
             .show()
+    }
+
+    private fun setupTvLauncherSection() {
+        if (!TvLauncherHelper.isTv(context)) {
+            binding.tvLauncherSection.visibility = View.GONE
+            return
+        }
+        binding.tvLauncherSection.visibility = View.VISIBLE
+        refreshTvLauncherState()
+
+        binding.btnToggleDefaultLauncher.setOnClickListener {
+            val enableNow = !TvLauncherHelper.isHomeAliasEnabled(context)
+            TvLauncherHelper.setHomeAliasEnabled(context, enableNow)
+            refreshTvLauncherState()
+            if (enableNow) {
+                Toast.makeText(context, context.getString(R.string.tv_launcher_enabled), Toast.LENGTH_LONG).show()
+                TvLauncherHelper.openHomePicker(context)
+            } else {
+                Toast.makeText(context, context.getString(R.string.tv_launcher_disabled), Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.btnChooseHomeApp.setOnClickListener {
+            if (!TvLauncherHelper.isHomeAliasEnabled(context)) {
+                TvLauncherHelper.setHomeAliasEnabled(context, true)
+                refreshTvLauncherState()
+            }
+            TvLauncherHelper.openHomePicker(context)
+        }
+
+        binding.btnOpenTvSettings.setOnClickListener {
+            dismiss()
+            TvLauncherHelper.openTvSettings(context)
+        }
+
+        binding.btnOtherTvApps.setOnClickListener {
+            TvLauncherHelper.showOtherAppsDialog(context)
+        }
+    }
+
+    private fun refreshTvLauncherState() {
+        val enabled = TvLauncherHelper.isHomeAliasEnabled(context)
+        val isDefault = TvLauncherHelper.isDefaultLauncher(context)
+        binding.btnChooseHomeApp.visibility = if (enabled) View.VISIBLE else View.GONE
+        binding.tvDefaultLauncherState.text = when {
+            enabled && isDefault -> context.getString(R.string.tv_launcher_status_default)
+            enabled -> context.getString(R.string.qual_on)
+            else -> context.getString(R.string.qual_off)
+        }
+        binding.tvDefaultLauncherState.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (enabled) R.color.accent_green else R.color.text_muted
+            )
+        )
     }
 
     private fun refreshParentalButtons() {

@@ -296,4 +296,18 @@
     <string name="update_toast_hint">Open Update to download &amp; install</string>
     <string name="settings_nav_sounds">Navigation sounds (remote click &amp; focus)</string>
     <string name="settings_live_preview">Live muted preview on focused channel card</string>
+
+    <!-- TV-Only Default Home Launcher -->
+    <string name="settings_section_tv_launcher">TV Home Launcher (TV Only)</string>
+    <string name="settings_default_launcher">Use WitcherTV as default TV Home launcher</string>
+    <string name="btn_open_home_picker">Choose Home App</string>
+    <string name="btn_open_tv_settings">Open TV Settings</string>
+    <string name="btn_other_tv_apps">Other TV Apps</string>
+    <string name="tv_launcher_choose_title">Select Default TV Home</string>
+    <string name="tv_launcher_enabled">TV launcher mode enabled — select WitcherTV as Home</string>
+    <string name="tv_launcher_disabled">TV launcher mode disabled — stock launcher restored</string>
+    <string name="tv_launcher_status_default">ACTIVE (DEFAULT)</string>
+    <string name="tv_settings_unavailable">Could not open TV Settings on this device</string>
+    <string name="tv_other_apps_title">Switch to Other TV App</string>
+    <string name="tv_no_other_apps">No other apps found</string>
 </resources>
