@@ -320,4 +320,31 @@
     <string name="tv_settings_unavailable">इस डिवाइस पर टीवी सेटिंग्स नहीं खुल सकीं</string>
     <string name="tv_other_apps_title">अन्य टीवी ऐप खोलें</string>
     <string name="tv_no_other_apps">कोई अन्य ऐप नहीं मिला</string>
+
+    <!-- फ़ोन प्लेयर कंट्रोल (रोटेशन, टच लॉक, फ़िट, PiP) -->
+    <string name="cd_rotate_screen">स्क्रीन घुमाएँ</string>
+    <string name="cd_touch_lock">कंट्रोल लॉक करें</string>
+    <string name="cd_aspect_mode">स्क्रीन फ़िट</string>
+    <string name="btn_unlock_controls">अनलॉक करें</string>
+    <string name="toast_rotated_landscape">लैंडस्केप मोड</string>
+    <string name="toast_rotated_portrait">पोर्ट्रेट मोड</string>
+    <string name="toast_touch_locked">स्क्रीन कंट्रोल लॉक हो गए</string>
+    <string name="toast_touch_unlocked">कंट्रोल अनलॉक हो गए</string>
+    <string name="toast_locked_back_hint">स्क्रीन लॉक है — अनलॉक पर टैप करें</string>
+
+    <!-- ऑटोमैटिक स्ट्रीम हेल्थ चेकर -->
+    <string name="settings_auto_health">ऑटो स्ट्रीम हेल्थ चेकर (डेड URL खोजें और छिपाएँ)</string>
+    <string name="settings_check_streams_now">अभी स्ट्रीम स्कैन करें</string>
+    <string name="settings_checking_streams">स्कैन हो रहा है...</string>
+    <string name="health_status_none">अभी स्कैन नहीं हुआ — बैकग्राउंड में अपने आप चलेगा</string>
+    <string name="health_status_checking">स्ट्रीम जाँची जा रही हैं: %1$d/%2$d (%3$d डेड)...</string>
+    <string name="health_status_summary">आखिरी स्कैन: %1$d डेड URL मिले (%2$d चालू)</string>
+    <string name="health_status_summary_hidden">आखिरी स्कैन: %1$d डेड URL छिपे हैं (%2$d चालू)</string>
+    <string name="health_status_offline">ऑफ़लाइन — स्कैन के लिए इंटरनेट कनेक्ट करें</string>
+    <string name="toast_hide_dead_on">बंद/डेड चैनल अब छिप जाएँगे</string>
+    <string name="toast_hide_dead_off">सभी चैनल दिखाए जा रहे हैं</string>
+    <string name="toast_health_scan_started">बैकग्राउंड में स्ट्रीम हेल्थ जाँची जा रही है...</string>
+    <string name="toast_health_scan_done">हेल्थ चेक पूरा: %1$d डेड स्ट्रीम मिलीं</string>
+    <string name="toast_health_scan_done_hidden">हेल्थ चेक पूरा: %1$d डेड चैनल छिपा दिए गए</string>
+    <string name="toast_health_scan_failed">स्कैन नहीं हो सका (इंटरनेट जाँचें)</string>
 </resources>

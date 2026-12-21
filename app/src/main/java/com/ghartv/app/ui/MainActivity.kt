@@ -96,6 +96,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val healthListener = object : HealthRepository.Listener {
+        override fun onHealthCheckFinished(total: Int, alive: Int, dead: Int, success: Boolean) {
+            if (isFinishing || isDestroyed) return
+            if (success) {
+                applyFilter()
+                if (dead > 0) {
+                    val msg = if (prefs.hideDeadChannels) {
+                        getString(R.string.toast_health_scan_done_hidden, dead)
+                    } else {
+                        getString(R.string.toast_health_scan_done, dead)
+                    }
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     private val castListener = object : CastManager.Listener {
         override fun onCastConnected(deviceName: String) {
             updateCastBanner()
@@ -243,6 +260,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         handler.post(clockRunnable)
         CastManager.addListener(castListener)
+        HealthRepository.addListener(healthListener)
         networkMonitor.start()
         updateCastBanner()
         updateFilterButtons()
@@ -270,6 +288,7 @@ class MainActivity : AppCompatActivity() {
         livePreview.stop()
         networkMonitor.stop()
         CastManager.removeListener(castListener)
+        HealthRepository.removeListener(healthListener)
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(numberTuneRunnable)
     }
@@ -492,7 +511,11 @@ class MainActivity : AppCompatActivity() {
                 syncTvLauncherRow()
             },
             onExportBackup = { triggerExportBackup() },
-            onImportBackup = { triggerImportBackup() }
+            onImportBackup = { triggerImportBackup() },
+            onToggleChanged = {
+                updateFilterButtons()
+                applyFilter()
+            }
         ).show()
     }
 
@@ -936,12 +959,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshHealthInBackground(force: Boolean) {
-        if (!force && !HealthRepository.shouldRefresh(prefs)) return
-        if (prefs.healthUrl.isBlank()) return
-        lifecycleScope.launch {
-            HealthRepository.refresh(this@MainActivity, prefs.healthUrl).onSuccess { deadCount ->
-                if (deadCount > 0 && prefs.hideDeadChannels) applyFilter()
+        if (force || HealthRepository.shouldRefresh(prefs)) {
+            if (prefs.healthUrl.isNotBlank()) {
+                lifecycleScope.launch {
+                    HealthRepository.refresh(this@MainActivity, prefs.healthUrl).onSuccess { deadCount ->
+                        if (deadCount > 0 && prefs.hideDeadChannels) applyFilter()
+                    }
+                }
             }
+        }
+        if (allChannels.isNotEmpty() && (force || HealthRepository.shouldRunAutoCheck(prefs))) {
+            HealthRepository.startAutoHealthCheck(this, allChannels, force = force)
         }
     }
 
@@ -967,6 +995,9 @@ class MainActivity : AppCompatActivity() {
                 refreshFavoritesAndContinue()
                 applyFilter()
                 syncTvLauncherRow()
+                if (prefs.autoHealthCheckEnabled) {
+                    HealthRepository.startAutoHealthCheck(this@MainActivity, updated, force = true)
+                }
                 if (forceUserFeedback) {
                     Toast.makeText(
                         this@MainActivity,

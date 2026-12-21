@@ -12,11 +12,14 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.ghartv.app.R
 import com.ghartv.app.data.ChannelCategory
+import com.ghartv.app.data.ChannelRepository
+import com.ghartv.app.data.HealthRepository
 import com.ghartv.app.data.PlaylistProfile
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.DialogSettingsBinding
 import com.ghartv.app.util.LocaleHelper
+import com.ghartv.app.util.NetworkHelper
 import com.ghartv.app.util.TvLauncherHelper
 
 class SettingsDialog(
@@ -25,7 +28,8 @@ class SettingsDialog(
     private val onSaved: (playlistChanged: Boolean, languageChanged: Boolean, epgChanged: Boolean, healthChanged: Boolean) -> Unit,
     private val onFavoritesCleared: () -> Unit,
     private val onExportBackup: () -> Unit,
-    private val onImportBackup: () -> Unit
+    private val onImportBackup: () -> Unit,
+    private val onToggleChanged: (() -> Unit)? = null
 ) : Dialog(context, R.style.TvDialog) {
 
     private lateinit var binding: DialogSettingsBinding
@@ -36,11 +40,36 @@ class SettingsDialog(
     private var livePreview: Boolean = prefs.livePreviewEnabled
     private var hideGeo: Boolean = prefs.hideGeoBlocked
     private var hideDead: Boolean = prefs.hideDeadChannels
+    private var autoHealthCheck: Boolean = prefs.autoHealthCheckEnabled
     private var autoSkip: Boolean = prefs.autoSkipOffline
     private var dialFavsFirst: Boolean = prefs.dialFavoritesFirst
     private var showStats: Boolean = prefs.showStatsOverlay
     private var pipOnLeave: Boolean = prefs.enablePipOnLeave
     private var autoBoot: Boolean = prefs.autoLaunchOnBoot
+
+    private val healthListener = object : HealthRepository.Listener {
+        override fun onHealthCheckProgress(checked: Int, total: Int, deadFound: Int) {
+            if (!::binding.isInitialized || !isShowing) return
+            binding.tvHealthCheckStatus.text = context.getString(
+                R.string.health_status_checking,
+                checked,
+                total,
+                deadFound
+            )
+            binding.btnRunHealthCheck.text = context.getString(R.string.settings_checking_streams)
+            binding.btnRunHealthCheck.isEnabled = false
+        }
+
+        override fun onHealthCheckFinished(total: Int, alive: Int, dead: Int, success: Boolean) {
+            if (!::binding.isInitialized || !isShowing) return
+            binding.btnRunHealthCheck.isEnabled = true
+            binding.btnRunHealthCheck.text = context.getString(R.string.settings_check_streams_now)
+            refreshHealthStatusText()
+            if (success && hideDead) {
+                onToggleChanged?.invoke()
+            }
+        }
+    }
 
     private var playlists: MutableList<PlaylistProfile> = prefs.getPlaylists().toMutableList()
     private var activePlaylistId: String = prefs.activePlaylistId
@@ -52,6 +81,13 @@ class SettingsDialog(
             .coerceAtMost((context.resources.displayMetrics.widthPixels * 0.92f).toInt())
         val maxHeightPx = (context.resources.displayMetrics.heightPixels * 0.90f).toInt()
         window?.setLayout(widthPx, maxHeightPx)
+        HealthRepository.addListener(healthListener)
+        if (::binding.isInitialized) refreshHealthStatusText()
+    }
+
+    override fun onStop() {
+        HealthRepository.removeListener(healthListener)
+        super.onStop()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -75,6 +111,7 @@ class SettingsDialog(
         refreshLanguageButtons()
         refreshQualityButtons()
         refreshAllToggles()
+        refreshHealthStatusText()
         setupTvLauncherSection()
         refreshParentalButtons()
         renderPlaylists()
@@ -93,16 +130,89 @@ class SettingsDialog(
         binding.btnQual720.setOnClickListener { selectQuality(QualityMode.HD_720) }
         binding.btnQual480.setOnClickListener { selectQuality(QualityMode.SD_480) }
 
-        binding.btnToggleAutoPlay.setOnClickListener { autoPlayLast = !autoPlayLast; refreshAllToggles() }
-        binding.btnToggleNavSounds.setOnClickListener { navSounds = !navSounds; refreshAllToggles() }
-        binding.btnToggleLivePreview.setOnClickListener { livePreview = !livePreview; refreshAllToggles() }
-        binding.btnToggleHideGeo.setOnClickListener { hideGeo = !hideGeo; refreshAllToggles() }
-        binding.btnToggleHideDead.setOnClickListener { hideDead = !hideDead; refreshAllToggles() }
-        binding.btnToggleAutoSkip.setOnClickListener { autoSkip = !autoSkip; refreshAllToggles() }
-        binding.btnToggleDialFavs.setOnClickListener { dialFavsFirst = !dialFavsFirst; refreshAllToggles() }
-        binding.btnToggleShowStats.setOnClickListener { showStats = !showStats; refreshAllToggles() }
-        binding.btnTogglePip.setOnClickListener { pipOnLeave = !pipOnLeave; refreshAllToggles() }
-        binding.btnToggleAutoBoot.setOnClickListener { autoBoot = !autoBoot; refreshAllToggles() }
+        // Persist toggles immediately so changes stick even if the user closes Settings with X or Back
+        binding.btnToggleAutoPlay.setOnClickListener {
+            autoPlayLast = !autoPlayLast
+            prefs.autoPlayLastChannel = autoPlayLast
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleNavSounds.setOnClickListener {
+            navSounds = !navSounds
+            prefs.navSoundsEnabled = navSounds
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleLivePreview.setOnClickListener {
+            livePreview = !livePreview
+            prefs.livePreviewEnabled = livePreview
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleHideGeo.setOnClickListener {
+            hideGeo = !hideGeo
+            prefs.hideGeoBlocked = hideGeo
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleHideDead.setOnClickListener {
+            hideDead = !hideDead
+            prefs.hideDeadChannels = hideDead
+            refreshAllToggles()
+            refreshHealthStatusText()
+            onToggleChanged?.invoke()
+            Toast.makeText(
+                context,
+                context.getString(if (hideDead) R.string.toast_hide_dead_on else R.string.toast_hide_dead_off),
+                Toast.LENGTH_SHORT
+            ).show()
+            if (hideDead && !HealthRepository.isScanning() &&
+                (prefs.lastAutoHealthCheckMs <= 0L || HealthRepository.shouldRunAutoCheck(prefs))
+            ) {
+                triggerManualHealthScan(showAlreadyToast = false)
+            }
+        }
+        binding.btnToggleAutoHealth.setOnClickListener {
+            autoHealthCheck = !autoHealthCheck
+            prefs.autoHealthCheckEnabled = autoHealthCheck
+            refreshAllToggles()
+            if (autoHealthCheck && !HealthRepository.isScanning() && HealthRepository.shouldRunAutoCheck(prefs)) {
+                triggerManualHealthScan(showAlreadyToast = false)
+            }
+        }
+        binding.btnRunHealthCheck.setOnClickListener {
+            triggerManualHealthScan(showAlreadyToast = true)
+        }
+        binding.btnToggleAutoSkip.setOnClickListener {
+            autoSkip = !autoSkip
+            prefs.autoSkipOffline = autoSkip
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleDialFavs.setOnClickListener {
+            dialFavsFirst = !dialFavsFirst
+            prefs.dialFavoritesFirst = dialFavsFirst
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleShowStats.setOnClickListener {
+            showStats = !showStats
+            prefs.showStatsOverlay = showStats
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnTogglePip.setOnClickListener {
+            pipOnLeave = !pipOnLeave
+            prefs.enablePipOnLeave = pipOnLeave
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
+        binding.btnToggleAutoBoot.setOnClickListener {
+            autoBoot = !autoBoot
+            prefs.autoLaunchOnBoot = autoBoot
+            refreshAllToggles()
+            onToggleChanged?.invoke()
+        }
 
         binding.btnSetPin.setOnClickListener {
             PinDialog(context, isSettingNewPin = true) { newPin ->
@@ -144,7 +254,9 @@ class SettingsDialog(
             onImportBackup()
         }
         binding.btnResetHealthStats.setOnClickListener {
-            prefs.clearFailureStats()
+            HealthRepository.clearAutoDead(prefs)
+            refreshHealthStatusText()
+            onToggleChanged?.invoke()
             Toast.makeText(context, context.getString(R.string.toast_health_reset), Toast.LENGTH_SHORT).show()
         }
 
@@ -176,6 +288,7 @@ class SettingsDialog(
             binding.btnExportBackup,
             binding.btnImportBackup,
             binding.btnResetHealthStats,
+            binding.btnRunHealthCheck,
             binding.btnChooseHomeApp,
             binding.btnOpenTvSettings,
             binding.btnOtherTvApps
@@ -218,6 +331,7 @@ class SettingsDialog(
             prefs.livePreviewEnabled = livePreview
             prefs.hideGeoBlocked = hideGeo
             prefs.hideDeadChannels = hideDead
+            prefs.autoHealthCheckEnabled = autoHealthCheck
             prefs.autoSkipOffline = autoSkip
             prefs.dialFavoritesFirst = dialFavsFirst
             prefs.showStatsOverlay = showStats
@@ -415,12 +529,59 @@ class SettingsDialog(
         )
     }
 
+    private fun triggerManualHealthScan(showAlreadyToast: Boolean) {
+        if (!NetworkHelper.isOnline(context)) {
+            binding.tvHealthCheckStatus.text = context.getString(R.string.health_status_offline)
+            Toast.makeText(context, context.getString(R.string.toast_health_scan_failed), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val channels = ChannelRepository.getCurrentChannels()
+        val started = HealthRepository.startAutoHealthCheck(context, channels, force = true)
+        if (started) {
+            binding.btnRunHealthCheck.isEnabled = false
+            binding.btnRunHealthCheck.text = context.getString(R.string.settings_checking_streams)
+            if (showAlreadyToast) {
+                Toast.makeText(context, context.getString(R.string.toast_health_scan_started), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun refreshHealthStatusText() {
+        if (HealthRepository.isScanning()) {
+            val (checked, total, deadFound) = HealthRepository.getCurrentProgress()
+            binding.tvHealthCheckStatus.text = context.getString(
+                R.string.health_status_checking,
+                checked,
+                total,
+                deadFound
+            )
+            binding.btnRunHealthCheck.text = context.getString(R.string.settings_checking_streams)
+            binding.btnRunHealthCheck.isEnabled = false
+            return
+        }
+        binding.btnRunHealthCheck.isEnabled = true
+        binding.btnRunHealthCheck.text = context.getString(R.string.settings_check_streams_now)
+        val deadCount = HealthRepository.getKnownDeadUrlCount(prefs)
+        val lastMs = prefs.lastAutoHealthCheckMs
+        if (lastMs <= 0L && deadCount == 0) {
+            binding.tvHealthCheckStatus.text = context.getString(R.string.health_status_none)
+        } else {
+            val aliveCount = prefs.lastAutoHealthAliveCount
+            binding.tvHealthCheckStatus.text = context.getString(
+                if (hideDead) R.string.health_status_summary_hidden else R.string.health_status_summary,
+                deadCount,
+                aliveCount
+            )
+        }
+    }
+
     private fun refreshAllToggles() {
         setToggleText(binding.tvAutoPlayState, autoPlayLast)
         setToggleText(binding.tvNavSoundsState, navSounds)
         setToggleText(binding.tvLivePreviewState, livePreview)
         setToggleText(binding.tvHideGeoState, hideGeo)
         setToggleText(binding.tvHideDeadState, hideDead)
+        setToggleText(binding.tvAutoHealthState, autoHealthCheck)
         setToggleText(binding.tvAutoSkipState, autoSkip)
         setToggleText(binding.tvDialFavsState, dialFavsFirst)
         setToggleText(binding.tvShowStatsState, showStats)

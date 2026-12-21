@@ -88,6 +88,18 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_HIDE_DEAD, false)
         set(value) = prefs.edit().putBoolean(KEY_HIDE_DEAD, value).apply()
 
+    var autoHealthCheckEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_HEALTH_CHECK, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_HEALTH_CHECK, value).apply()
+
+    var lastAutoHealthCheckMs: Long
+        get() = prefs.getLong(KEY_LAST_AUTO_HEALTH_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_AUTO_HEALTH_MS, value).apply()
+
+    var lastAutoHealthAliveCount: Int
+        get() = prefs.getInt(KEY_LAST_AUTO_HEALTH_ALIVE, 0)
+        set(value) = prefs.edit().putInt(KEY_LAST_AUTO_HEALTH_ALIVE, value).apply()
+
     var autoSkipOffline: Boolean
         get() = prefs.getBoolean(KEY_AUTO_SKIP_OFFLINE, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_SKIP_OFFLINE, value).apply()
@@ -329,7 +341,38 @@ class PrefsManager(context: Context) {
     fun isMarkedDead(channelKey: String): Boolean = getFailureCount(channelKey) >= DEAD_FAILURE_THRESHOLD
 
     fun clearFailureStats() {
-        prefs.edit().remove(KEY_FAILURE_COUNTS).apply()
+        prefs.edit()
+            .remove(KEY_FAILURE_COUNTS)
+            .remove(KEY_AUTO_DEAD_URLS)
+            .remove(KEY_LAST_AUTO_HEALTH_MS)
+            .remove(KEY_LAST_AUTO_HEALTH_ALIVE)
+            .apply()
+    }
+
+    // ----- Auto Stream Health Check Dead URLs -----
+
+    fun getAutoDeadUrls(): Set<String> {
+        val raw = prefs.getString(KEY_AUTO_DEAD_URLS, null) ?: return emptySet()
+        return parseStringArray(raw).toSet()
+    }
+
+    fun saveAutoDeadUrls(deadUrls: Set<String>, aliveCount: Int) {
+        val arr = JSONArray()
+        deadUrls.forEach { arr.put(it) }
+        prefs.edit()
+            .putString(KEY_AUTO_DEAD_URLS, arr.toString())
+            .putLong(KEY_LAST_AUTO_HEALTH_MS, System.currentTimeMillis())
+            .putInt(KEY_LAST_AUTO_HEALTH_ALIVE, aliveCount)
+            .apply()
+    }
+
+    fun removeAutoDeadUrl(url: String) {
+        val current = getAutoDeadUrls()
+        if (!current.contains(url)) return
+        val updated = current - url
+        val arr = JSONArray()
+        updated.forEach { arr.put(it) }
+        prefs.edit().putString(KEY_AUTO_DEAD_URLS, arr.toString()).apply()
     }
 
     // ----- Hidden Categories (Parental Lock) -----
@@ -362,6 +405,7 @@ class PrefsManager(context: Context) {
             put("livePreviewEnabled", livePreviewEnabled)
             put("hideGeoBlocked", hideGeoBlocked)
             put("hideDeadChannels", hideDeadChannels)
+            put("autoHealthCheckEnabled", autoHealthCheckEnabled)
             put("autoSkipOffline", autoSkipOffline)
             put("showStatsOverlay", showStatsOverlay)
             put("autoLaunchOnBoot", autoLaunchOnBoot)
@@ -398,6 +442,7 @@ class PrefsManager(context: Context) {
         if (json.has("livePreviewEnabled")) livePreviewEnabled = json.optBoolean("livePreviewEnabled", true)
         if (json.has("hideGeoBlocked")) hideGeoBlocked = json.optBoolean("hideGeoBlocked")
         if (json.has("hideDeadChannels")) hideDeadChannels = json.optBoolean("hideDeadChannels")
+        if (json.has("autoHealthCheckEnabled")) autoHealthCheckEnabled = json.optBoolean("autoHealthCheckEnabled", true)
         if (json.has("autoSkipOffline")) autoSkipOffline = json.optBoolean("autoSkipOffline")
         if (json.has("showStatsOverlay")) showStatsOverlay = json.optBoolean("showStatsOverlay")
         if (json.has("autoLaunchOnBoot")) autoLaunchOnBoot = json.optBoolean("autoLaunchOnBoot")
@@ -478,6 +523,10 @@ class PrefsManager(context: Context) {
         private const val KEY_LAST_NOTIFIED_UPDATE_CODE = "last_notified_update_code"
         private const val KEY_HIDE_GEO = "hide_geo_blocked"
         private const val KEY_HIDE_DEAD = "hide_dead_channels"
+        private const val KEY_AUTO_HEALTH_CHECK = "auto_health_check_enabled"
+        private const val KEY_LAST_AUTO_HEALTH_MS = "last_auto_health_ms"
+        private const val KEY_LAST_AUTO_HEALTH_ALIVE = "last_auto_health_alive"
+        private const val KEY_AUTO_DEAD_URLS = "auto_dead_urls_json"
         private const val KEY_AUTO_SKIP_OFFLINE = "auto_skip_offline"
         private const val KEY_SHOW_STATS = "show_stats_overlay"
         private const val KEY_AUTO_LAUNCH_BOOT = "auto_launch_boot"

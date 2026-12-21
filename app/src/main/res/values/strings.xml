@@ -320,4 +320,31 @@
     <string name="tv_settings_unavailable">Could not open TV Settings on this device</string>
     <string name="tv_other_apps_title">Switch to Other TV App</string>
     <string name="tv_no_other_apps">No other apps found</string>
+
+    <!-- Phone Player Controls (Rotation, Touch Lock, Fit, Bottom-Right PiP) -->
+    <string name="cd_rotate_screen">Rotate Screen</string>
+    <string name="cd_touch_lock">Lock Controls</string>
+    <string name="cd_aspect_mode">Screen Fit</string>
+    <string name="btn_unlock_controls">Tap to Unlock</string>
+    <string name="toast_rotated_landscape">Rotated to Landscape</string>
+    <string name="toast_rotated_portrait">Rotated to Portrait</string>
+    <string name="toast_touch_locked">Screen controls locked</string>
+    <string name="toast_touch_unlocked">Controls unlocked</string>
+    <string name="toast_locked_back_hint">Screen is locked — tap Unlock (or press Back again)</string>
+
+    <!-- Automatic Stream Health Checker -->
+    <string name="settings_auto_health">Auto stream health check (find &amp; hide dead URLs)</string>
+    <string name="settings_check_streams_now">Scan Streams Now</string>
+    <string name="settings_checking_streams">Scanning...</string>
+    <string name="health_status_none">No scan yet — auto-check runs in background</string>
+    <string name="health_status_checking">Checking streams: %1$d/%2$d (%3$d dead)...</string>
+    <string name="health_status_summary">Last scan: %1$d dead URLs found (%2$d alive)</string>
+    <string name="health_status_summary_hidden">Last scan: %1$d dead URLs hidden (%2$d alive)</string>
+    <string name="health_status_offline">Offline — connect to internet to scan streams</string>
+    <string name="toast_hide_dead_on">Offline/dead channels will be hidden</string>
+    <string name="toast_hide_dead_off">Showing all channels including offline</string>
+    <string name="toast_health_scan_started">Checking stream health in background...</string>
+    <string name="toast_health_scan_done">Health check done: %1$d dead stream(s) found</string>
+    <string name="toast_health_scan_done_hidden">Health check done: %1$d dead channel(s) hidden</string>
+    <string name="toast_health_scan_failed">Could not scan streams (check internet)</string>
 </resources>

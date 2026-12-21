@@ -9,6 +9,7 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
@@ -107,7 +108,10 @@ class PlayerActivity : AppCompatActivity() {
     private var sleepEndTimeMs: Long = 0L
     private var sleepOneMinWarned: Boolean = false
 
-    // Touch gesture state
+    // Touch gesture & phone lock state
+    private val isTvDevice: Boolean by lazy { CastManager.isTvDevice(this) }
+    private var isTouchLocked: Boolean = false
+    private var lastLockedBackMs: Long = 0L
     private var gestureStartX: Float = 0f
     private var gestureStartY: Float = 0f
     private var gestureMode: Int = GESTURE_NONE
@@ -117,6 +121,7 @@ class PlayerActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var retryRunnable: Runnable? = null
     private val hideOsdRunnable = Runnable { hideOsd() }
+    private val hideUnlockRunnable = Runnable { binding.phoneUnlockOverlay.visibility = View.GONE }
     private val hideZapRunnable = Runnable { binding.zapBanner.visibility = View.GONE }
     private val hideGestureHudRunnable = Runnable { binding.tvGestureHud.visibility = View.GONE }
     private val clockRunnable = object : Runnable {
@@ -289,6 +294,7 @@ class PlayerActivity : AppCompatActivity() {
 
         setupDrawer()
         setupControls()
+        setupPhoneControls()
         setupCastControls()
         setupTouchGestures()
         setupQualityOptions()
@@ -365,6 +371,7 @@ class PlayerActivity : AppCompatActivity() {
         stopCastGlow()
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(hideOsdRunnable)
+        handler.removeCallbacks(hideUnlockRunnable)
         handler.removeCallbacks(drawerPreviewRunnable)
         handler.removeCallbacks(hideZapRunnable)
         handler.removeCallbacks(hideGestureHudRunnable)
@@ -397,11 +404,24 @@ class PlayerActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (prefs.enablePipOnLeave &&
-            !TvHomeChannels.isAndroidTv(this) &&
+            !isTvDevice &&
             !CastManager.isCasting() &&
             player?.isPlaying == true
         ) {
             enterPipMode(showErrorIfUnsupported = false)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        hideSystemUi()
+        if (!isTvDevice) {
+            updatePhoneResponsiveLayout(newConfig.orientation)
+        }
+        binding.playerView.resizeMode = when (prefs.aspectMode) {
+            AspectMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            AspectMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            AspectMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         }
     }
 
@@ -413,6 +433,8 @@ class PlayerActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) {
             hideOsd()
             closeAllSidePanels()
+            handler.removeCallbacks(hideUnlockRunnable)
+            binding.phoneUnlockOverlay.visibility = View.GONE
             binding.zapBanner.visibility = View.GONE
             binding.tvStatsOverlay.visibility = View.GONE
             binding.tvGestureHud.visibility = View.GONE
@@ -524,6 +546,7 @@ class PlayerActivity : AppCompatActivity() {
                         autoSkipAttempts = 0
                         networkLostDuringPlayback = false
                         prefs.recordSuccess(currentChannel().stableKey)
+                        HealthRepository.markAlive(prefs, currentChannel().streamUrl)
                         updateQualityLabels()
                     }
                     Player.STATE_ENDED -> {
@@ -864,6 +887,7 @@ class PlayerActivity : AppCompatActivity() {
             AspectMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         }
         binding.tvAspectBtnLabel.text = getString(R.string.btn_aspect, mode.localizedLabel(this))
+        binding.tvPhoneFitLabel.text = mode.localizedLabel(this).uppercase()
         if (showToast) {
             Toast.makeText(
                 this,
@@ -1324,12 +1348,127 @@ class PlayerActivity : AppCompatActivity() {
         binding.btnDrawerVoice.setOnClickListener { startVoiceSearch() }
     }
 
+    private fun setupPhoneControls() {
+        if (isTvDevice) {
+            // Strictly hide phone-only rotation, touch lock, fit cluster, and corner PiP on Android TV
+            binding.phoneTopRightControls.visibility = View.GONE
+            binding.btnPhonePip.visibility = View.GONE
+            binding.phoneUnlockOverlay.visibility = View.GONE
+            binding.btnAspectRatio.visibility = View.VISIBLE
+            binding.btnPip.visibility = View.VISIBLE
+            binding.tvPlayerHints.visibility = View.VISIBLE
+            return
+        }
+
+        binding.phoneTopRightControls.visibility = View.VISIBLE
+        binding.btnPhonePip.visibility = View.VISIBLE
+        binding.tvPlayerHints.visibility = View.GONE
+        // Avoid duplicating Fit & PiP in the scrollable strip on phone
+        binding.btnAspectRatio.visibility = View.GONE
+        binding.btnPip.visibility = View.GONE
+
+        binding.btnPhoneFit.setOnClickListener {
+            val modes = AspectMode.entries
+            val next = modes[(modes.indexOf(prefs.aspectMode) + 1) % modes.size]
+            applyAspectMode(next, showToast = true)
+            scheduleOsdHide()
+        }
+
+        binding.btnPhoneLock.setOnClickListener {
+            isTouchLocked = true
+            hideOsd()
+            closeAllSidePanels()
+            showUnlockOverlayTemporarily()
+            showGestureHud(getString(R.string.toast_touch_locked))
+        }
+
+        binding.phoneUnlockOverlay.setOnClickListener {
+            isTouchLocked = false
+            handler.removeCallbacks(hideUnlockRunnable)
+            binding.phoneUnlockOverlay.visibility = View.GONE
+            showGestureHud(getString(R.string.toast_touch_unlocked))
+            showOsd()
+        }
+
+        binding.btnPhoneRotate.setOnClickListener {
+            togglePhoneRotation()
+            scheduleOsdHide()
+        }
+
+        binding.btnPhonePip.setOnClickListener {
+            enterPipMode(showErrorIfUnsupported = true)
+        }
+
+        updatePhoneResponsiveLayout(resources.configuration.orientation)
+    }
+
+    private fun showUnlockOverlayTemporarily() {
+        binding.phoneUnlockOverlay.visibility = View.VISIBLE
+        handler.removeCallbacks(hideUnlockRunnable)
+        handler.postDelayed(hideUnlockRunnable, 3500L)
+    }
+
+    private fun togglePhoneRotation() {
+        if (isTvDevice) return
+        val currentlyLandscape =
+            resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (currentlyLandscape) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            showGestureHud(getString(R.string.toast_rotated_portrait))
+        } else {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            showGestureHud(getString(R.string.toast_rotated_landscape))
+        }
+    }
+
+    private fun updatePhoneResponsiveLayout(orientation: Int) {
+        val density = resources.displayMetrics.density
+        val isPortrait = orientation == Configuration.ORIENTATION_PORTRAIT
+        val topPadH = ((if (isPortrait) 14 else 20) * density).toInt()
+        val topPadTop = ((if (isPortrait) 16 else 14) * density).toInt()
+        val topPadBottom = (24 * density).toInt()
+        binding.osdTopBar.setPadding(topPadH, topPadTop, topPadH, topPadBottom)
+
+        val bottomPadH = ((if (isPortrait) 16 else 22) * density).toInt()
+        val bottomPadTop = (28 * density).toInt()
+        val bottomPadBottom = ((if (isPortrait) 20 else 18) * density).toInt()
+        binding.osdBottomBar.setPadding(bottomPadH, bottomPadTop, bottomPadH, bottomPadBottom)
+
+        // Hide clock on narrow portrait phone screens so top-right Fit/Lock/Rotate never crowd
+        binding.tvPlayerClock.visibility = if (isPortrait) View.GONE else View.VISIBLE
+        binding.tvPlayerClock.textSize = if (isPortrait) 15f else 18f
+        binding.tvLiveBadge.textSize = if (isPortrait) 12f else 14f
+        binding.tvOsdQualityBadge.textSize = if (isPortrait) 11f else 13f
+        val badgePadH = ((if (isPortrait) 8 else 12) * density).toInt()
+        val badgePadV = ((if (isPortrait) 3 else 4) * density).toInt()
+        binding.tvOsdQualityBadge.setPadding(badgePadH, badgePadV, badgePadH, badgePadV)
+        binding.tvOsdChannelName.textSize = if (isPortrait) 19f else 24f
+
+        val castLp = binding.btnCast.layoutParams as? ViewGroup.MarginLayoutParams
+        if (castLp != null) {
+            val castSize = ((if (isPortrait) 36 else 40) * density).toInt()
+            castLp.width = castSize
+            castLp.height = castSize
+            castLp.marginEnd = ((if (isPortrait) 6 else 8) * density).toInt()
+            binding.btnCast.layoutParams = castLp
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun setupTouchGestures() {
         val gestureDetector = GestureDetector(
             this,
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                    if (isTouchLocked) {
+                        if (binding.phoneUnlockOverlay.visibility == View.VISIBLE) {
+                            handler.removeCallbacks(hideUnlockRunnable)
+                            binding.phoneUnlockOverlay.visibility = View.GONE
+                        } else {
+                            showUnlockOverlayTemporarily()
+                        }
+                        return true
+                    }
                     if (anySidePanelOpen()) {
                         closeAllSidePanels()
                     } else if (binding.osdOverlay.visibility == View.VISIBLE) {
@@ -1341,6 +1480,10 @@ class PlayerActivity : AppCompatActivity() {
                 }
 
                 override fun onDoubleTap(e: MotionEvent): Boolean {
+                    if (isTouchLocked) {
+                        showUnlockOverlayTemporarily()
+                        return true
+                    }
                     toggleMute()
                     showGestureHud(
                         getString(if (isMuted) R.string.gesture_muted else R.string.gesture_unmuted)
@@ -1356,7 +1499,7 @@ class PlayerActivity : AppCompatActivity() {
 
         binding.playerView.setOnTouchListener { _, event ->
             gestureDetector.onTouchEvent(event)
-            if (anySidePanelOpen()) return@setOnTouchListener true
+            if (isTouchLocked || anySidePanelOpen()) return@setOnTouchListener true
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -1872,6 +2015,18 @@ class PlayerActivity : AppCompatActivity() {
         binding.tvNumberEntry.visibility = View.GONE
         when {
             offlineController.isVisible -> super.onBackPressed()
+            isTouchLocked -> {
+                val now = System.currentTimeMillis()
+                if (now - lastLockedBackMs < 2000L) {
+                    isTouchLocked = false
+                    binding.phoneUnlockOverlay.visibility = View.GONE
+                    super.onBackPressed()
+                } else {
+                    lastLockedBackMs = now
+                    showUnlockOverlayTemporarily()
+                    Toast.makeText(this, getString(R.string.toast_locked_back_hint), Toast.LENGTH_SHORT).show()
+                }
+            }
             anySidePanelOpen() -> closeAllSidePanels()
             binding.osdOverlay.visibility == View.VISIBLE -> hideOsd()
             else -> super.onBackPressed()

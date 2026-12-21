@@ -551,6 +551,7 @@
 
         <!-- Top Gradient Bar -->
         <LinearLayout
+            android:id="@+id/osdTopBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
@@ -616,20 +617,89 @@
             <!-- Chromecast Button (strictly phones/tablets only; hidden on Android TV) -->
             <androidx.mediarouter.app.MediaRouteButton
                 android:id="@+id/btnCast"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_tv_button"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_phone_player_btn"
                 android:contentDescription="@string/cd_cast"
                 android:mediaRouteTypes="user"
                 android:padding="8dp"
                 android:visibility="gone"
                 app:mediaRouteButtonTint="@color/text_primary" />
 
+            <!-- Phone-only Top-Right Controls: Fit, Touch Lock, Rotation (NEVER shown on Android TV) -->
+            <LinearLayout
+                android:id="@+id/phoneTopRightControls"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/btnPhoneFit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_phone_player_btn"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_aspect_mode"
+                    android:focusable="false"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@string/cd_aspect_mode"
+                        android:src="@drawable/ic_aspect"
+                        app:tint="@color/text_primary" />
+
+                    <TextView
+                        android:id="@+id/tvPhoneFitLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:letterSpacing="0.04"
+                        android:text="FIT"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnPhoneLock"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_phone_player_btn"
+                    android:contentDescription="@string/cd_touch_lock"
+                    android:focusable="false"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@color/text_primary" />
+
+                <ImageButton
+                    android:id="@+id/btnPhoneRotate"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_phone_player_btn"
+                    android:contentDescription="@string/cd_rotate_screen"
+                    android:focusable="false"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_screen_rotation"
+                    app:tint="@color/text_primary" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/tvPlayerClock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:text="12:00 PM"
                 android:textColor="@color/text_primary"
                 android:textSize="22sp"
@@ -638,6 +708,7 @@
 
         <!-- Bottom Gradient Control Panel -->
         <LinearLayout
+            android:id="@+id/osdBottomBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
@@ -716,6 +787,21 @@
                         android:textSize="13sp"
                         android:visibility="gone" />
                 </LinearLayout>
+
+                <!-- Phone-only Bottom-Right PiP Button (easy right-thumb access like YouTube/Netflix) -->
+                <ImageButton
+                    android:id="@+id/btnPhonePip"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="12dp"
+                    android:background="@drawable/bg_phone_player_btn"
+                    android:contentDescription="@string/btn_pip"
+                    android:focusable="false"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pip"
+                    android:visibility="gone"
+                    app:tint="@color/text_primary" />
             </LinearLayout>
 
             <!-- Action Buttons Row (scrolls smoothly on smaller phone screens) -->
@@ -1098,6 +1184,7 @@
             </HorizontalScrollView>
 
             <TextView
+                android:id="@+id/tvPlayerHints"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -1106,6 +1193,39 @@
                 android:textSize="13sp" />
         </LinearLayout>
     </FrameLayout>
+
+    <!-- Phone-only Floating Unlock Pill (shown when touch controls are locked) -->
+    <LinearLayout
+        android:id="@+id/phoneUnlockOverlay"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="40dp"
+        android:background="@drawable/bg_phone_unlock_pill"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="20dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@string/btn_unlock_controls"
+            android:src="@drawable/ic_lock_open"
+            app:tint="@color/accent_focus" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/btn_unlock_controls"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Slide-out Left Channel Switcher Drawer (opened via Left D-pad or Channels button) -->
     <LinearLayout
