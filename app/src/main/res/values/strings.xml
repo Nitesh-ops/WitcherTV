@@ -210,6 +210,14 @@
     <string name="toast_all_offline">Nearby channels appear offline right now</string>
     <string name="network_lost_reconnecting">Wi-Fi disconnected — reconnecting...</string>
     <string name="network_restored">Back online — resuming stream...</string>
+    <string name="offline_badge">NO CONNECTION</string>
+    <string name="offline_title">Your internet is not working</string>
+    <string name="offline_subtitle">Please check your Wi-Fi or mobile data connection.\nWitcherTV will resume automatically once you are back online.</string>
+    <string name="offline_checking">Checking connection...</string>
+    <string name="offline_still_offline">Still offline. Please check your Wi-Fi or mobile data.</string>
+    <string name="btn_try_again">Try Again</string>
+    <string name="btn_network_settings">Wi-Fi Settings</string>
+    <string name="wifi_settings_unavailable">Could not open network settings on this device</string>
 
     <string name="gesture_volume">Volume: %1$d%%</string>
     <string name="gesture_brightness">Brightness: %1$d%%</string>
@@ -289,6 +297,8 @@
     <string name="cast_play">Play</string>
     <string name="cast_load_failed">Could not cast this channel on TV: %1$s</string>
     <string name="cast_home_banner">Connected to %1$s  •  Tap any channel to cast</string>
+    <string name="cast_badge_live">CASTING LIVE</string>
+    <string name="cast_badge_paused">CAST PAUSED</string>
 
     <!-- Splash Loader, Update Notification & Navigation Sounds -->
     <string name="splash_loading_subtitle">Loading live Indian channels...</string>

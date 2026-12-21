@@ -43,6 +43,7 @@ import com.ghartv.app.databinding.ActivityMainBinding
 import com.ghartv.app.util.LivePreviewPlayer
 import com.ghartv.app.util.LocaleHelper
 import com.ghartv.app.util.LogoLoader
+import com.ghartv.app.util.NetworkHelper
 import com.ghartv.app.util.SoundEffects
 import com.ghartv.app.util.TimeFormat
 import com.ghartv.app.util.TvHomeChannels
@@ -60,6 +61,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var channelAdapter: ChannelAdapter
     private lateinit var livePreview: LivePreviewPlayer
+    private lateinit var offlineController: OfflineOverlayController
+    private lateinit var networkMonitor: NetworkHelper.Monitor
+    private var channelsLoadedOnce = false
+    private var heldForOfflineOnLaunch = false
 
     private var allChannels: List<Channel> = emptyList()
     private var visibleChannels: List<Channel> = emptyList()
@@ -194,6 +199,20 @@ class MainActivity : AppCompatActivity() {
         TvLauncherHelper.ensureDisabledOnPhone(this)
         SoundEffects.init(this)
         livePreview = LivePreviewPlayer(this)
+        offlineController = OfflineOverlayController(
+            context = this,
+            scope = lifecycleScope,
+            root = binding.noInternetInclude.noInternetOverlay,
+            onBackOnline = { handleInternetRestored() }
+        )
+        networkMonitor = NetworkHelper.Monitor(this) { isConnected ->
+            if (!isConnected) {
+                handleInternetLost()
+            } else if (offlineController.isVisible) {
+                offlineController.hide()
+                handleInternetRestored()
+            }
+        }
         if (!splashShown) {
             startSplashAnimations()
         } else {
@@ -224,17 +243,32 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         handler.post(clockRunnable)
         CastManager.addListener(castListener)
+        networkMonitor.start()
         updateCastBanner()
         updateFilterButtons()
         if (allChannels.isNotEmpty()) {
             refreshFavoritesAndContinue()
             applyFilter()
         }
+        if (channelsLoadedOnce && splashShown) {
+            if (!NetworkHelper.isOnline(this)) {
+                lifecycleScope.launch {
+                    val reachable = NetworkHelper.checkInternetReachable(this@MainActivity)
+                    if (!reachable && !isFinishing && !isDestroyed) {
+                        handleInternetLost()
+                    }
+                }
+            } else if (offlineController.isVisible) {
+                offlineController.hide()
+                handleInternetRestored()
+            }
+        }
     }
 
     override fun onPause() {
         super.onPause()
         livePreview.stop()
+        networkMonitor.stop()
         CastManager.removeListener(castListener)
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(numberTuneRunnable)
@@ -243,6 +277,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         livePreview.release()
+        offlineController.release()
         stopSplashAnimations()
         handler.removeCallbacks(hideUpdateToastRunnable)
     }
@@ -776,6 +811,9 @@ class MainActivity : AppCompatActivity() {
             refreshFavoritesAndContinue()
             applyFilter()
             binding.tvSyncStatus.text = ""
+            channelsLoadedOnce = true
+
+            val online = NetworkHelper.checkInternetReachable(this@MainActivity)
 
             if (!splashShown) {
                 val elapsed = System.currentTimeMillis() - splashStartMs
@@ -783,43 +821,91 @@ class MainActivity : AppCompatActivity() {
                 if (remaining > 0L) delay(remaining)
             }
 
-            if (handleTvDeepLink(intent)) {
-                stopSplashAnimations()
-                binding.splashOverlay.visibility = View.GONE
-                splashShown = true
+            if (!online) {
+                heldForOfflineOnLaunch = true
+                livePreview.stop()
+                offlineController.showImmediate()
+                revealHomeFromSplash {
+                    if (isFinishing || isDestroyed) return@revealHomeFromSplash
+                    offlineController.showImmediate()
+                }
                 return@launch
             }
 
-            if (!autoPlayTriggered && prefs.autoPlayLastChannel && allChannels.isNotEmpty()) {
-                val lastKey = prefs.lastChannelKey
-                val idx = allChannels.indexOfFirst { it.stableKey == lastKey }
-                if (idx >= 0) {
-                    autoPlayTriggered = true
-                    stopSplashAnimations()
-                    binding.splashOverlay.visibility = View.GONE
-                    splashShown = true
-                    launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this@MainActivity))
-                    return@launch
-                }
-            }
-
-            revealHomeFromSplash {
-                if (isFinishing || isDestroyed) return@revealHomeFromSplash
-                binding.rvChannels.postDelayed({
-                    if (isFinishing || isDestroyed) return@postDelayed
-                    val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
-                    firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
-                }, 80L)
-                checkForAppUpdateNotification()
-            }
-
-            if (ChannelRepository.shouldAutoRefresh(prefs)) {
-                refreshPlaylistFromNetwork(forceUserFeedback = false)
-            }
-            refreshEpgInBackground(force = false)
-            refreshHealthInBackground(force = false)
-            syncTvLauncherRow()
+            proceedAfterOnline()
         }
+    }
+
+    private fun proceedAfterOnline() {
+        if (isFinishing || isDestroyed) return
+
+        if (handleTvDeepLink(intent)) {
+            stopSplashAnimations()
+            binding.splashOverlay.visibility = View.GONE
+            splashShown = true
+            return
+        }
+
+        if (!autoPlayTriggered && prefs.autoPlayLastChannel && allChannels.isNotEmpty()) {
+            val lastKey = prefs.lastChannelKey
+            val idx = allChannels.indexOfFirst { it.stableKey == lastKey }
+            if (idx >= 0) {
+                autoPlayTriggered = true
+                stopSplashAnimations()
+                binding.splashOverlay.visibility = View.GONE
+                splashShown = true
+                launchPlayer(allChannels, idx, ChannelCategory.ALL.localizedName(this@MainActivity))
+                return
+            }
+        }
+
+        revealHomeFromSplash {
+            if (isFinishing || isDestroyed) return@revealHomeFromSplash
+            binding.rvChannels.postDelayed({
+                if (isFinishing || isDestroyed || offlineController.isVisible) return@postDelayed
+                val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
+                firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
+            }, 80L)
+            checkForAppUpdateNotification()
+        }
+
+        if (ChannelRepository.shouldAutoRefresh(prefs)) {
+            refreshPlaylistFromNetwork(forceUserFeedback = false)
+        }
+        refreshEpgInBackground(force = false)
+        refreshHealthInBackground(force = false)
+        syncTvLauncherRow()
+    }
+
+    private fun handleInternetLost() {
+        if (isFinishing || isDestroyed) return
+        livePreview.stop()
+        if (binding.splashOverlay.visibility == View.VISIBLE) {
+            heldForOfflineOnLaunch = true
+            return
+        }
+        hideKeyboard()
+        offlineController.show()
+    }
+
+    private fun handleInternetRestored() {
+        if (isFinishing || isDestroyed) return
+        if (heldForOfflineOnLaunch) {
+            heldForOfflineOnLaunch = false
+            proceedAfterOnline()
+            return
+        }
+        binding.rvChannels.postDelayed({
+            if (isFinishing || isDestroyed || offlineController.isVisible) return@postDelayed
+            val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
+            firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
+        }, 100L)
+        if (ChannelRepository.shouldAutoRefresh(prefs)) {
+            refreshPlaylistFromNetwork(forceUserFeedback = false)
+        }
+        refreshEpgInBackground(force = false)
+        refreshHealthInBackground(force = false)
+        checkForAppUpdateNotification()
     }
 
     private fun handleTvDeepLink(launchIntent: Intent?): Boolean {
@@ -1046,6 +1132,10 @@ class MainActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (binding.splashOverlay.visibility == View.VISIBLE) {
                 return event.keyCode != KeyEvent.KEYCODE_BACK
+            }
+            if (offlineController.isVisible) {
+                SoundEffects.playForKeyEvent(event, prefs)
+                return super.dispatchKeyEvent(event)
             }
             SoundEffects.playForKeyEvent(event, prefs)
             val inTextField = currentFocus is android.widget.EditText

@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.3.3",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.3/WitcherTV.apk",
-  "changelog": "v1.3.3 update: Live focus-switching in the player's left channel drawer — moving Up/Down automatically switches the playing channel behind the drawer (450ms debounce, zero focus loss), and pressing OK simply closes the drawer cleanly. Also removed the Recently Watched strip from the Home screen for a cleaner layout (Continue Watching & Recall remain intact)."
+  "versionCode": 10,
+  "versionName": "1.3.4",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.4/WitcherTV.apk",
+  "changelog": "v1.3.4 update: Added a themed full-screen 'Your internet is not working' screen with a custom Obsidian & Cinema Crimson Wi-Fi disconnect logo, Try Again & Wi-Fi Settings buttons, and automatic resume when back online (instead of showing the home screen or infinite channel buffering). Also redesigned the Chromecast remote screen, Home cast banner, and Google Cast device picker dialog to match the app's Obsidian & Cinema Crimson theme."
 }

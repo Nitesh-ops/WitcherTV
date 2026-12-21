@@ -233,18 +233,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_badge_dark"
+        android:background="@drawable/bg_cast_banner"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="12dp"
-        android:paddingTop="7dp"
+        android:paddingTop="9dp"
         android:paddingEnd="12dp"
-        android:paddingBottom="7dp"
+        android:paddingBottom="9dp"
         android:visibility="gone">
+
+        <View
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:background="@drawable/bg_live_dot" />
 
         <ImageView
             android:layout_width="16dp"
             android:layout_height="16dp"
+            android:layout_marginStart="8dp"
             android:contentDescription="@string/cd_cast"
             android:src="@drawable/ic_cast"
             app:tint="@color/accent_focus" />
@@ -257,7 +263,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/accent_focus"
+            android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -266,13 +272,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:background="@drawable/bg_tv_button"
+            android:background="@drawable/bg_btn_crimson_outline"
             android:clickable="true"
             android:focusable="true"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
+            android:paddingStart="12dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="5dp"
             android:text="@string/cast_stop"
             android:textColor="@color/text_primary"
             android:textSize="11sp"
@@ -543,6 +549,11 @@
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
+
+<!-- Full-Screen Themed No Internet Overlay -->
+<include
+    android:id="@+id/noInternetInclude"
+    layout="@layout/view_no_internet" />
 
 <!-- Full-Screen Cool Animated Startup Loader / Splash Overlay -->
 <FrameLayout

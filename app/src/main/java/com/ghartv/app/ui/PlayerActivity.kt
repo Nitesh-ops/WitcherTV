@@ -1,6 +1,9 @@
 package com.ghartv.app.ui
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PictureInPictureParams
@@ -10,10 +13,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -37,6 +36,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -65,12 +65,14 @@ import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.ActivityPlayerBinding
 import com.ghartv.app.util.LocaleHelper
+import com.ghartv.app.util.NetworkHelper
 import com.ghartv.app.util.SoundEffects
 import com.ghartv.app.util.LogoLoader
 import com.ghartv.app.util.TimeFormat
 import com.ghartv.app.util.TvHomeChannels
 import com.ghartv.app.util.VoiceAction
 import com.ghartv.app.util.VoiceQueryMatcher
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -82,8 +84,9 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var prefs: PrefsManager
     private lateinit var quickAdapter: QuickChannelAdapter
     private lateinit var audioManager: AudioManager
-    private var connectivityManager: ConnectivityManager? = null
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private lateinit var offlineController: OfflineOverlayController
+    private lateinit var networkMonitor: NetworkHelper.Monitor
+    private var castGlowAnimator: ObjectAnimator? = null
 
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
@@ -192,12 +195,14 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onCastDisconnected() {
             if (isFinishing || isDestroyed) return
+            stopCastGlow()
             binding.castOverlay.visibility = View.GONE
             Toast.makeText(
                 this@PlayerActivity,
                 getString(R.string.cast_disconnected),
                 Toast.LENGTH_SHORT
             ).show()
+            if (offlineController.isVisible) return
             if (player == null && playlist.isNotEmpty()) {
                 initPlayer()
                 playChannel(currentIndex, showZap = false)
@@ -258,7 +263,19 @@ class PlayerActivity : AppCompatActivity() {
 
         prefs = PrefsManager(this)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        offlineController = OfflineOverlayController(
+            context = this,
+            scope = lifecycleScope,
+            root = binding.noInternetInclude.noInternetOverlay,
+            onBackOnline = { handleInternetRestored() }
+        )
+        networkMonitor = NetworkHelper.Monitor(this) { isConnected ->
+            if (!isConnected) {
+                handleInternetLost()
+            } else if (offlineController.isVisible || networkLostDuringPlayback) {
+                handleInternetRestored()
+            }
+        }
 
         playlist = activePlaylist.ifEmpty { ChannelRepository.getCurrentChannels() }
         if (playlist.isEmpty()) {
@@ -276,11 +293,25 @@ class PlayerActivity : AppCompatActivity() {
         setupTouchGestures()
         setupQualityOptions()
         setupSleepOptions()
-        if (!CastManager.isCasting()) {
-            initPlayer()
+        if (!NetworkHelper.isOnline(this)) {
+            lifecycleScope.launch {
+                val reachable = NetworkHelper.checkInternetReachable(this@PlayerActivity)
+                if (isFinishing || isDestroyed) return@launch
+                if (!reachable) {
+                    handleInternetLost(immediate = true)
+                } else {
+                    if (!CastManager.isCasting()) initPlayer()
+                    applyAspectMode(prefs.aspectMode, showToast = false)
+                    playChannel(currentIndex, showZap = false)
+                }
+            }
+        } else {
+            if (!CastManager.isCasting()) {
+                initPlayer()
+            }
+            applyAspectMode(prefs.aspectMode, showToast = false)
+            playChannel(currentIndex, showZap = false)
         }
-        applyAspectMode(prefs.aspectMode, showToast = false)
-        playChannel(currentIndex, showZap = false)
     }
 
     override fun onResume() {
@@ -288,7 +319,7 @@ class PlayerActivity : AppCompatActivity() {
         hideSystemUi()
         handler.post(clockRunnable)
         CastManager.addListener(castListener)
-        registerNetworkCallback()
+        networkMonitor.start()
         if (prefs.showStatsOverlay) {
             handler.removeCallbacks(statsTickRunnable)
             handler.post(statsTickRunnable)
@@ -296,6 +327,19 @@ class PlayerActivity : AppCompatActivity() {
         if (sleepEndTimeMs > 0L) {
             handler.removeCallbacks(sleepTickRunnable)
             handler.post(sleepTickRunnable)
+        }
+        if (!NetworkHelper.isOnline(this)) {
+            lifecycleScope.launch {
+                val reachable = NetworkHelper.checkInternetReachable(this@PlayerActivity)
+                if (!reachable && !isFinishing && !isDestroyed) {
+                    handleInternetLost()
+                }
+            }
+            return
+        }
+        if (offlineController.isVisible) {
+            handleInternetRestored()
+            return
         }
         if (CastManager.isCasting()) {
             if (player != null) releasePlayer()
@@ -306,6 +350,7 @@ class PlayerActivity : AppCompatActivity() {
                 CastManager.loadChannel(this, currentChannel())
             }
         } else {
+            stopCastGlow()
             binding.castOverlay.visibility = View.GONE
             if (player == null && playlist.isNotEmpty()) {
                 initPlayer()
@@ -317,6 +362,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         CastManager.removeListener(castListener)
+        stopCastGlow()
         handler.removeCallbacks(clockRunnable)
         handler.removeCallbacks(hideOsdRunnable)
         handler.removeCallbacks(drawerPreviewRunnable)
@@ -326,12 +372,18 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(statsTickRunnable)
         handler.removeCallbacks(sleepTickRunnable)
         cancelPendingRetry()
-        unregisterNetworkCallback()
+        networkMonitor.stop()
 
         val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
         if (!inPip) {
             releasePlayer()
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopCastGlow()
+        offlineController.release()
     }
 
     override fun onStop() {
@@ -389,57 +441,45 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun registerNetworkCallback() {
-        val cm = connectivityManager ?: return
-        if (networkCallback != null) return
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onLost(network: Network) {
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    networkLostDuringPlayback = true
-                    binding.loadingOverlay.visibility = View.VISIBLE
-                    binding.tvLoadingText.text = getString(R.string.network_lost_reconnecting)
-                }
-            }
-
-            override fun onAvailable(network: Network) {
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (networkLostDuringPlayback) {
-                        networkLostDuringPlayback = false
-                        Toast.makeText(
-                            this@PlayerActivity,
-                            getString(R.string.network_restored),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        playChannel(currentIndex, showZap = false)
-                    }
-                }
-            }
-        }
-        networkCallback = callback
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                cm.registerDefaultNetworkCallback(callback)
-            } else {
-                val req = NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build()
-                cm.registerNetworkCallback(req, callback)
-            }
-        } catch (_: Throwable) {
-            networkCallback = null
+    private fun handleInternetLost(immediate: Boolean = false) {
+        if (isFinishing || isDestroyed) return
+        networkLostDuringPlayback = true
+        cancelPendingRetry()
+        stopCastGlow()
+        hideOsd()
+        closeAllSidePanels()
+        binding.zapBanner.visibility = View.GONE
+        binding.loadingOverlay.visibility = View.GONE
+        binding.errorOverlay.visibility = View.GONE
+        player?.pause()
+        if (immediate) {
+            offlineController.showImmediate()
+        } else {
+            offlineController.show()
         }
     }
 
-    private fun unregisterNetworkCallback() {
-        val cm = connectivityManager ?: return
-        val cb = networkCallback ?: return
-        try {
-            cm.unregisterNetworkCallback(cb)
-        } catch (_: Throwable) {
+    private fun handleInternetRestored() {
+        if (isFinishing || isDestroyed) return
+        networkLostDuringPlayback = false
+        offlineController.hide()
+        Toast.makeText(
+            this,
+            getString(R.string.network_restored),
+            Toast.LENGTH_SHORT
+        ).show()
+        if (CastManager.isCasting()) {
+            updateCastOverlay()
+            CastManager.loadChannel(this, currentChannel(), forceReload = true)
+        } else {
+            if (player == null && playlist.isNotEmpty()) {
+                initPlayer()
+                applyAspectMode(prefs.aspectMode, showToast = false)
+            }
+            if (playlist.isNotEmpty()) {
+                playChannel(currentIndex, showZap = false)
+            }
         }
-        networkCallback = null
     }
 
     private fun cancelPendingRetry() {
@@ -510,6 +550,23 @@ class PlayerActivity : AppCompatActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val isNetError =
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+
+                if (isNetError && !NetworkHelper.isOnline(this@PlayerActivity)) {
+                    lifecycleScope.launch {
+                        val reachable = NetworkHelper.checkInternetReachable(this@PlayerActivity)
+                        if (isFinishing || isDestroyed) return@launch
+                        if (!reachable) {
+                            handleInternetLost()
+                        } else {
+                            handleStreamFailed(getString(R.string.error_network))
+                        }
+                    }
+                    return
+                }
+
                 val backup = findUntriedSiblingBackup(currentChannel())
                 val isHttpDead = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
 
@@ -1386,19 +1443,28 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun updateCastOverlay() {
         if (!CastManager.isCasting()) {
+            stopCastGlow()
             binding.castOverlay.visibility = View.GONE
             return
         }
         val ch = currentChannel()
         binding.castOverlay.visibility = View.VISIBLE
-        binding.tvCastChannelName.text = "${ch.number.toString().padStart(2, '0')}  ${ch.name}"
-        binding.tvCastChannelMeta.text = "${ch.category.localizedName(this)} • ${ch.language}"
+        binding.tvCastChannelNumber.text = getString(
+            R.string.ch_badge,
+            ch.number.toString().padStart(2, '0')
+        )
+        binding.tvCastChannelName.text = ch.name
+        binding.tvCastChannelMeta.text = "${ch.category.localizedName(this)}  •  ${ch.language}"
         LogoLoader.load(ch, binding.ivCastLogo, binding.tvCastLogoFallback)
         updateCastOverlayState(CastManager.isRemotePlaying())
     }
 
     private fun updateCastOverlayState(isPlaying: Boolean) {
         val device = CastManager.connectedDeviceName() ?: "TV"
+        binding.tvCastBadge.text = getString(
+            if (isPlaying) R.string.cast_badge_live else R.string.cast_badge_paused
+        )
+        binding.castLiveDot.alpha = if (isPlaying) 1f else 0.35f
         binding.tvCastDeviceTitle.text = getString(
             if (isPlaying) R.string.cast_playing_on else R.string.cast_paused_on,
             device
@@ -1409,6 +1475,30 @@ class PlayerActivity : AppCompatActivity() {
         binding.btnCastPlayPause.contentDescription = getString(
             if (isPlaying) R.string.cast_pause else R.string.cast_play
         )
+        if (isPlaying && binding.castOverlay.visibility == View.VISIBLE) {
+            startCastGlow()
+        } else {
+            stopCastGlow()
+        }
+    }
+
+    private fun startCastGlow() {
+        if (castGlowAnimator?.isRunning == true) return
+        stopCastGlow()
+        val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 0.90f, 1.14f)
+        val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.90f, 1.14f)
+        val alpha = PropertyValuesHolder.ofFloat(View.ALPHA, 0.55f, 1.0f)
+        castGlowAnimator = ObjectAnimator.ofPropertyValuesHolder(binding.castGlow, scaleX, scaleY, alpha).apply {
+            duration = 1800L
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun stopCastGlow() {
+        castGlowAnimator?.cancel()
+        castGlowAnimator = null
     }
 
     private fun startVoiceSearch() {
@@ -1690,6 +1780,9 @@ class PlayerActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             SoundEffects.playForKeyEvent(event, prefs)
+            if (offlineController.isVisible) {
+                return super.dispatchKeyEvent(event)
+            }
             val keyCode = event.keyCode
             val osdOpen = binding.osdOverlay.visibility == View.VISIBLE
             val sidePanelOpen = anySidePanelOpen()
@@ -1778,6 +1871,7 @@ class PlayerActivity : AppCompatActivity() {
         numberBuffer.clear()
         binding.tvNumberEntry.visibility = View.GONE
         when {
+            offlineController.isVisible -> super.onBackPressed()
             anySidePanelOpen() -> closeAllSidePanels()
             binding.osdOverlay.visibility == View.VISIBLE -> hideOsd()
             else -> super.onBackPressed()

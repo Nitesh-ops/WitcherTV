@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="112"
+    android:viewportHeight="112">
+    <!-- Deep obsidian rounded squircle matching ic_app_logo -->
+    <path
+        android:fillColor="#0E0E13"
+        android:pathData="M28,2h56c14.4,0 26,11.6 26,26v56c0,14.4 -11.6,26 -26,26H28C13.6,110 2,98.4 2,84V28C2,13.6 13.6,2 28,2z" />
+    <!-- Subtle crimson border ring -->
+    <path
+        android:pathData="M28,2h56c14.4,0 26,11.6 26,26v56c0,14.4 -11.6,26 -26,26H28C13.6,110 2,98.4 2,84V28C2,13.6 13.6,2 28,2z"
+        android:strokeWidth="2"
+        android:strokeColor="#38FF3B5C" />
+    <!-- Ambient crimson inner halo -->
+    <path
+        android:fillColor="#241118"
+        android:pathData="M56,16a40,40 0 1,0 0,80a40,40 0 1,0 0,-80z" />
+    <!-- Outer muted Wi-Fi arc -->
+    <path
+        android:pathData="M22,46c18.8,-17.5 49.2,-17.5 68,0"
+        android:strokeWidth="6.5"
+        android:strokeColor="#52525E"
+        android:strokeLineCap="round" />
+    <!-- Middle muted Wi-Fi arc -->
+    <path
+        android:pathData="M34,58.5c12.2,-11.4 31.8,-11.4 44,0"
+        android:strokeWidth="6.5"
+        android:strokeColor="#8E909A"
+        android:strokeLineCap="round" />
+    <!-- Inner Wi-Fi arc -->
+    <path
+        android:pathData="M45.5,70.5c5.8,-5.4 15.2,-5.4 21,0"
+        android:strokeWidth="6.5"
+        android:strokeColor="#D4D4D8"
+        android:strokeLineCap="round" />
+    <!-- Signal dot in Cinema Crimson -->
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M56,77a6.5,6.5 0 1,0 0,13a6.5,6.5 0 1,0 0,-13z" />
+    <!-- Outer dark cutout behind diagonal slash for crisp separation -->
+    <path
+        android:pathData="M25,25L87,87"
+        android:strokeWidth="12"
+        android:strokeColor="#0E0E13"
+        android:strokeLineCap="round" />
+    <!-- Luminous Cinema Crimson disconnect slash -->
+    <path
+        android:pathData="M25,25L87,87"
+        android:strokeWidth="6.5"
+        android:strokeColor="#FF3B5C"
+        android:strokeLineCap="round" />
+    <!-- Rose specular highlight dot on slash tip -->
+    <path
+        android:fillColor="#FDA4AF"
+        android:pathData="M25,25a3.2,3.2 0 1,0 0.01,0z" />
+</vector>
