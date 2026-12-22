@@ -117,8 +117,17 @@ object BrandText {
             fm: Paint.FontMetricsInt?
         ): Int {
             configureTextPaint(paint)
+            if (fm != null) {
+                val extraTop = (paint.textSize * 0.16f).toInt()
+                val extraBottom = (paint.textSize * 0.20f).toInt()
+                val pfm = paint.fontMetricsInt
+                fm.ascent = pfm.ascent - extraTop
+                fm.top = pfm.top - extraTop
+                fm.descent = pfm.descent + extraBottom
+                fm.bottom = pfm.bottom + extraBottom
+            }
             val w = hPaint.measureText(text, start, end)
-            return ceil(w + paint.textSize * 0.06f).toInt()
+            return ceil(w + paint.textSize * 0.08f).toInt()
         }
 
         override fun draw(
@@ -199,8 +208,20 @@ object BrandText {
             end: Int,
             fm: Paint.FontMetricsInt?
         ): Int {
-            val box = paint.textSize * 1.24f
-            val gap = paint.textSize * 0.22f
+            val ts = paint.textSize
+            val box = ts * 1.24f
+            val gap = ts * 0.24f
+            if (fm != null) {
+                val pad = (ts * 0.18f).toInt()
+                val pfm = paint.fontMetricsInt
+                val cyOffset = ts * 0.36f
+                val badgeTop = (-cyOffset - box / 2f).toInt() - pad
+                val badgeBottom = (-cyOffset + box / 2f).toInt() + pad
+                fm.ascent = minOf(pfm.ascent, badgeTop)
+                fm.top = minOf(pfm.top, badgeTop)
+                fm.descent = maxOf(pfm.descent, badgeBottom)
+                fm.bottom = maxOf(pfm.bottom, badgeBottom)
+            }
             return ceil(box + gap).toInt()
         }
 

@@ -218,7 +218,9 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        headerBinding = ViewHomeHeaderBinding.inflate(layoutInflater, binding.rvChannels, false)
+        // Inflate with null root: rvChannels has no LayoutManager yet, and SingleHeaderAdapter
+        // assigns MATCH_PARENT x WRAP_CONTENT RecyclerView.LayoutParams on bind/create.
+        headerBinding = ViewHomeHeaderBinding.inflate(layoutInflater)
         BrandText.apply(headerBinding.tvHeaderBrand)
         BrandText.apply(binding.tvSplashTitle)
 
@@ -835,9 +837,11 @@ class MainActivity : AppCompatActivity() {
         } else {
             binding.rvChannels.scrollToPosition(0)
             headerBinding.searchBarContainer.visibility = View.VISIBLE
-            headerBinding.etSearch.requestFocus()
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-            imm?.showSoftInput(headerBinding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+            headerBinding.etSearch.post {
+                headerBinding.etSearch.requestFocus()
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(headerBinding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+            }
         }
     }
 
