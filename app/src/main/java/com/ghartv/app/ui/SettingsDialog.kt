@@ -51,12 +51,10 @@ class SettingsDialog(
                 deadFound
             )
             binding.btnRunHealthCheck.text = context.getString(R.string.settings_checking_streams)
-            binding.btnRunHealthCheck.isEnabled = false
         }
 
         override fun onHealthCheckFinished(total: Int, alive: Int, dead: Int, success: Boolean) {
             if (!::binding.isInitialized || !isShowing) return
-            binding.btnRunHealthCheck.isEnabled = true
             binding.btnRunHealthCheck.text = context.getString(R.string.settings_check_streams_now)
             refreshHealthStatusText()
             if (success && hideDead) {
@@ -255,13 +253,13 @@ class SettingsDialog(
             prefs.autoLaunchOnBoot = autoBoot
             prefs.setHiddenCategories(hiddenCategories)
 
+            dismiss()
             onSaved(
                 false,
                 langChanged,
                 false,
                 false
             )
-            dismiss()
         }
 
         if (selectedLanguage == LocaleHelper.LANG_HINDI) {
@@ -394,7 +392,8 @@ class SettingsDialog(
     }
 
     private fun triggerManualHealthScan(showAlreadyToast: Boolean) {
-        if (!NetworkHelper.isOnline(context)) {
+        if (HealthRepository.isScanning()) return
+        if (!NetworkHelper.hasAnyTransport(context)) {
             binding.tvHealthCheckStatus.text = context.getString(R.string.health_status_offline)
             Toast.makeText(context, context.getString(R.string.toast_health_scan_failed), Toast.LENGTH_SHORT).show()
             return
@@ -402,7 +401,6 @@ class SettingsDialog(
         val channels = ChannelRepository.getCurrentChannels()
         val started = HealthRepository.startAutoHealthCheck(context, channels, force = true)
         if (started) {
-            binding.btnRunHealthCheck.isEnabled = false
             binding.btnRunHealthCheck.text = context.getString(R.string.settings_checking_streams)
             if (showAlreadyToast) {
                 Toast.makeText(context, context.getString(R.string.toast_health_scan_started), Toast.LENGTH_SHORT).show()
@@ -420,10 +418,8 @@ class SettingsDialog(
                 deadFound
             )
             binding.btnRunHealthCheck.text = context.getString(R.string.settings_checking_streams)
-            binding.btnRunHealthCheck.isEnabled = false
             return
         }
-        binding.btnRunHealthCheck.isEnabled = true
         binding.btnRunHealthCheck.text = context.getString(R.string.settings_check_streams_now)
         val deadCount = HealthRepository.getKnownDeadUrlCount(prefs)
         val lastMs = prefs.lastAutoHealthCheckMs

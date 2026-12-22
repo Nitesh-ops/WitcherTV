@@ -189,7 +189,7 @@ object HealthRepository {
 
         if (channels.isEmpty()) return false
         if (!force && !shouldRunAutoCheck(prefs)) return false
-        if (!NetworkHelper.isOnline(appCtx)) return false
+        if (!NetworkHelper.hasAnyTransport(appCtx)) return false
         if (!checking.compareAndSet(false, true)) return false
 
         val uniqueChannels = channels

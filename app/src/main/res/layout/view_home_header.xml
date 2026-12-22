@@ -172,49 +172,6 @@
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_accent_bar" />
 
-    <!-- Collapsible Search Bar -->
-    <LinearLayout
-        android:id="@+id/searchBarContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <EditText
-            android:id="@+id/etSearch"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_input"
-            android:hint="@string/search_hint"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:singleLine="true"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_muted"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/btnClearSearch"
-            android:layout_width="wrap_content"
-            android:layout_height="46dp"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/bg_tv_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:text="@string/btn_clear"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
     <!-- Active Cast Status Banner (phones/tablets only while connected to a TV) -->
     <LinearLayout
         android:id="@+id/castStatusBanner"

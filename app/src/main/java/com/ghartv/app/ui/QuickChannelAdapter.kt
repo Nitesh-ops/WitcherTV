@@ -3,6 +3,7 @@ package com.ghartv.app.ui
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.ghartv.app.R
 import com.ghartv.app.data.Channel
@@ -17,15 +18,44 @@ class QuickChannelAdapter(
     private val onFocusPreview: ((playlistIndex: Int) -> Unit)? = null
 ) : RecyclerView.Adapter<QuickChannelAdapter.VH>() {
 
+    private var boundEpgByUrl: Map<String, String?> = emptyMap()
+
     fun submit(
         newItems: List<Pair<Int, Channel>>,
         newActiveIndex: Int,
         newOrderedFavorites: List<String>
     ) {
+        val oldItems = items
+        val oldActive = activePlaylistIndex
+        val oldEpg = boundEpgByUrl
+        val newEpg = newItems.associate { (_, ch) -> ch.streamUrl to EpgRepository.getNowNext(ch).now?.title }
+        val oldFavRank = orderedFavorites.withIndex().associate { it.value to it.index }
+        val newFavRank = newOrderedFavorites.withIndex().associate { it.value to it.index }
+
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldItems.size
+            override fun getNewListSize(): Int = newItems.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldItems[oldItemPosition].second.streamUrl == newItems[newItemPosition].second.streamUrl
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val (oldIdx, oldCh) = oldItems[oldItemPosition]
+                val (newIdx, newCh) = newItems[newItemPosition]
+                return oldIdx == newIdx &&
+                    oldCh == newCh &&
+                    (oldIdx == oldActive) == (newIdx == newActiveIndex) &&
+                    (oldFavRank[oldCh.stableKey] ?: -1) == (newFavRank[newCh.stableKey] ?: -1) &&
+                    oldEpg[oldCh.streamUrl] == newEpg[newCh.streamUrl]
+            }
+        })
+
         items = newItems
         activePlaylistIndex = newActiveIndex
         orderedFavorites = newOrderedFavorites
-        notifyDataSetChanged()
+        boundEpgByUrl = newEpg
+        diff.dispatchUpdatesTo(this)
     }
 
     fun updateState(newActiveIndex: Int, newOrderedFavorites: List<String>) {

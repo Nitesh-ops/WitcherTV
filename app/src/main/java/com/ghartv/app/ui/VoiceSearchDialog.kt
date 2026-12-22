@@ -195,7 +195,7 @@ class VoiceSearchDialog(
             }
             sr.startListening(intent)
         } catch (_: Throwable) {
-            dismiss()
+            safeDismiss()
             onFallbackToIntent(voiceLangTag)
         }
     }

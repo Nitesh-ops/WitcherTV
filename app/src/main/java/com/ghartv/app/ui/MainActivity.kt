@@ -9,6 +9,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -240,7 +241,12 @@ class MainActivity : AppCompatActivity() {
         )
         networkMonitor = NetworkHelper.Monitor(this) { isConnected ->
             if (!isConnected) {
-                handleInternetLost()
+                lifecycleScope.launch {
+                    val reachable = NetworkHelper.checkInternetReachable(this@MainActivity)
+                    if (!reachable && !isFinishing && !isDestroyed) {
+                        handleInternetLost()
+                    }
+                }
             } else if (offlineController.isVisible) {
                 offlineController.hide()
                 handleInternetRestored()
@@ -264,6 +270,39 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleTvDeepLink(intent)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val newSpanCount = computeSpanCount()
+        val glm = binding.rvChannels.layoutManager as? GridLayoutManager
+        if (glm != null && glm.spanCount != newSpanCount) {
+            glm.spanCount = newSpanCount
+            glm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int): Int {
+                    return if (position == 0) newSpanCount else 1
+                }
+            }
+            binding.rvChannels.invalidateItemDecorations()
+        }
+        val padH = ((if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) 16 else 38) *
+            resources.displayMetrics.density).toInt()
+        binding.rvChannels.setPadding(
+            padH, binding.rvChannels.paddingTop, padH, binding.rvChannels.paddingBottom
+        )
+        binding.rvCategories.setPadding(
+            padH, binding.rvCategories.paddingTop, padH, binding.rvCategories.paddingBottom
+        )
+        binding.searchBarContainer.setPadding(
+            padH, binding.searchBarContainer.paddingTop, padH, binding.searchBarContainer.paddingBottom
+        )
+        binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
+    }
+
+    private fun computeSpanCount(): Int = when {
+        resources.configuration.screenWidthDp >= 900 -> 4
+        resources.configuration.screenWidthDp >= 580 -> 3
+        else -> 2
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -486,8 +525,8 @@ class MainActivity : AppCompatActivity() {
         headerBinding.btnSettings.setOnFocusChangeListener { _, hasFocus ->
             headerBinding.btnSettings.setColorFilter(if (hasFocus) darkColor else whiteColor)
         }
-        headerBinding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
-            headerBinding.btnClearSearch.setTextColor(if (hasFocus) darkColor else whiteColor)
+        binding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
+            binding.btnClearSearch.setTextColor(if (hasFocus) darkColor else whiteColor)
         }
         headerBinding.btnLanguageFilter.setOnFocusChangeListener { _, hasFocus ->
             headerBinding.btnLanguageFilter.setTextColor(if (hasFocus) darkColor else whiteColor)
@@ -683,7 +722,12 @@ class MainActivity : AppCompatActivity() {
             },
             onChannelActions = { ch -> showChannelActionsDialog(ch) },
             onPreviewFocus = { ch, container, badge ->
-                if (prefs.livePreviewEnabled && binding.splashOverlay.visibility != View.VISIBLE) {
+                if (prefs.livePreviewEnabled &&
+                    !isFinishing &&
+                    !isDestroyed &&
+                    binding.splashOverlay.visibility != View.VISIBLE &&
+                    !offlineController.isVisible
+                ) {
                     livePreview.schedulePreview(ch, container, badge)
                 }
             },
@@ -691,11 +735,7 @@ class MainActivity : AppCompatActivity() {
                 livePreview.clearIfMatches(container)
             }
         )
-        val spanCount = when {
-            resources.configuration.screenWidthDp >= 900 -> 4
-            resources.configuration.screenWidthDp >= 580 -> 3
-            else -> 2
-        }
+        val spanCount = computeSpanCount()
         val gridLayoutManager = GridLayoutManager(this, spanCount)
         gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
@@ -761,29 +801,63 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSearch() {
-        headerBinding.etSearch.addTextChangedListener(object : TextWatcher {
+        binding.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                searchQuery = s?.toString()?.trim().orEmpty()
-                applyFilter()
+                val next = s?.toString()?.trim().orEmpty()
+                if (next != searchQuery) {
+                    searchQuery = next
+                    applyFilter()
+                }
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        headerBinding.etSearch.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+        binding.etSearch.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                (event?.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_ENTER)
+            ) {
                 hideKeyboard()
-                binding.rvChannels.requestFocus()
+                focusFirstChannelOrGrid()
                 true
-            } else false
+            } else {
+                false
+            }
         }
 
-        headerBinding.btnClearSearch.setOnClickListener {
-            headerBinding.etSearch.setText("")
-            searchQuery = ""
-            hideKeyboard()
-            applyFilter()
+        binding.etSearch.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                hideKeyboard()
+                focusFirstChannelOrGrid()
+                true
+            } else {
+                false
+            }
         }
+
+        binding.etSearch.setOnClickListener {
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(binding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+        }
+
+        binding.btnClearSearch.setOnClickListener {
+            if (binding.etSearch.text.isNullOrEmpty()) {
+                if (searchQuery.isNotEmpty()) {
+                    searchQuery = ""
+                    applyFilter()
+                }
+            } else {
+                binding.etSearch.setText("")
+            }
+            binding.etSearch.requestFocus()
+        }
+    }
+
+    private fun focusFirstChannelOrGrid() {
+        val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(1)
+        (firstCard ?: binding.rvChannels).requestFocus()
     }
 
     private fun startVoiceSearch() {
@@ -819,7 +893,7 @@ class MainActivity : AppCompatActivity() {
             voiceIntentLauncher.launch(intent)
         } catch (_: Throwable) {
             Toast.makeText(this, getString(R.string.voice_unavailable), Toast.LENGTH_LONG).show()
-            if (headerBinding.searchBarContainer.visibility != View.VISIBLE) {
+            if (binding.searchBarContainer.visibility != View.VISIBLE) {
                 toggleSearchBar()
             }
         }
@@ -841,13 +915,16 @@ class MainActivity : AppCompatActivity() {
             }
             is VoiceAction.OpenCategory -> {
                 if (prefs.isCategoryHidden(action.category)) return
+                binding.searchBarContainer.visibility = View.GONE
+                val clearingText = !binding.etSearch.text.isNullOrEmpty()
                 searchQuery = ""
-                headerBinding.etSearch.setText("")
-                headerBinding.searchBarContainer.visibility = View.GONE
                 currentCategory = action.category
                 categoryAdapter.select(action.category)
                 val catPos = visibleCategoriesList().indexOf(action.category)
                 if (catPos >= 0) binding.rvCategories.scrollToPosition(catPos)
+                if (clearingText) {
+                    binding.etSearch.setText("")
+                }
                 applyFilter()
                 Toast.makeText(
                     this,
@@ -857,10 +934,10 @@ class MainActivity : AppCompatActivity() {
             }
             is VoiceAction.FilterQuery -> {
                 binding.rvChannels.scrollToPosition(0)
-                headerBinding.searchBarContainer.visibility = View.VISIBLE
-                headerBinding.etSearch.setText(action.query)
-                searchQuery = action.query
-                applyFilter()
+                binding.searchBarContainer.visibility = View.VISIBLE
+                binding.etSearch.setText(action.query)
+                binding.etSearch.setSelection(action.query.length)
+                binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
                 Toast.makeText(
                     this,
                     getString(R.string.voice_showing_results, action.query),
@@ -871,26 +948,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleSearchBar() {
-        if (headerBinding.searchBarContainer.visibility == View.VISIBLE) {
-            headerBinding.searchBarContainer.visibility = View.GONE
-            headerBinding.etSearch.setText("")
-            searchQuery = ""
+        if (binding.searchBarContainer.visibility == View.VISIBLE) {
             hideKeyboard()
-            applyFilter()
+            binding.searchBarContainer.visibility = View.GONE
+            if (!binding.etSearch.text.isNullOrEmpty()) {
+                binding.etSearch.setText("")
+            } else if (searchQuery.isNotEmpty()) {
+                searchQuery = ""
+                applyFilter()
+            }
+            binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
+            headerBinding.btnSearch.post {
+                if (!isFinishing && !isDestroyed) headerBinding.btnSearch.requestFocus()
+            }
         } else {
             binding.rvChannels.scrollToPosition(0)
-            headerBinding.searchBarContainer.visibility = View.VISIBLE
-            headerBinding.etSearch.post {
-                headerBinding.etSearch.requestFocus()
-                val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-                imm?.showSoftInput(headerBinding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+            binding.searchBarContainer.visibility = View.VISIBLE
+            binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
+            binding.etSearch.post {
+                if (isFinishing || isDestroyed || binding.searchBarContainer.visibility != View.VISIBLE) return@post
+                binding.etSearch.requestFocus()
+                binding.etSearch.post {
+                    if (binding.etSearch.hasFocus()) {
+                        val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                        imm?.showSoftInput(binding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+                    }
+                }
             }
         }
     }
 
     private fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(headerBinding.etSearch.windowToken, 0)
+        imm?.hideSoftInputFromWindow(binding.etSearch.windowToken, 0)
     }
 
     private fun loadChannels() {
@@ -1165,8 +1255,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshFavoritesAndContinue() {
-        channelAdapter.updateFavorites(prefs.getOrderedFavorites())
-
         // Continue Watching Cinema Hero Card
         val lastKey = prefs.lastChannelKey
         val lastIdx = allChannels.indexOfFirst { it.stableKey == lastKey }
@@ -1253,7 +1341,16 @@ class MainActivity : AppCompatActivity() {
                 handler.postDelayed(numberTuneRunnable, 1300L)
                 return true
             }
-            if (event.keyCode == KeyEvent.KEYCODE_VOICE_ASSIST || event.keyCode == KeyEvent.KEYCODE_SEARCH) {
+            if (numberBuffer.isNotEmpty() &&
+                (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)
+            ) {
+                handler.removeCallbacks(numberTuneRunnable)
+                numberTuneRunnable.run()
+                return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_VOICE_ASSIST ||
+                (!inTextField && event.keyCode == KeyEvent.KEYCODE_SEARCH)
+            ) {
                 startVoiceSearch()
                 return true
             }
@@ -1270,7 +1367,12 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (headerBinding.searchBarContainer.visibility == View.VISIBLE) {
+        if (numberBuffer.isNotEmpty()) {
+            handler.removeCallbacks(numberTuneRunnable)
+            numberBuffer.clear()
+            return
+        }
+        if (binding.searchBarContainer.visibility == View.VISIBLE) {
             toggleSearchBar()
             return
         }

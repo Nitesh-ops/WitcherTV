@@ -1,5 +1,6 @@
 package com.ghartv.app.util
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Matrix
 import android.os.Handler
@@ -11,6 +12,7 @@ import android.widget.FrameLayout
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -105,6 +107,7 @@ class LivePreviewPlayer(private val context: Context) {
         pendingRunnable = null
         hideActivePreviewUi()
         try {
+            player?.playWhenReady = false
             player?.stop()
             player?.clearMediaItems()
             player?.clearVideoTextureView(textureView)
@@ -130,6 +133,10 @@ class LivePreviewPlayer(private val context: Context) {
     }
 
     private fun startInternal(channel: Channel, container: FrameLayout) {
+        if (context is Activity && (context.isFinishing || context.isDestroyed)) {
+            hideActivePreviewUi()
+            return
+        }
         val exo = ensurePlayer()
         val tv = textureView ?: TextureView(context).also { textureView = it }
 
@@ -151,8 +158,12 @@ class LivePreviewPlayer(private val context: Context) {
         val dsFactory = OkHttpDataSource.Factory(httpClient)
             .setUserAgent(ua)
             .setDefaultRequestProperties(headers)
+        val itemBuilder = MediaItem.Builder().setUri(channel.streamUrl)
+        if (channel.streamUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) {
+            itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        }
         val mediaSource = DefaultMediaSourceFactory(dsFactory)
-            .createMediaSource(MediaItem.fromUri(channel.streamUrl))
+            .createMediaSource(itemBuilder.build())
 
         try {
             exo.setVideoTextureView(tv)

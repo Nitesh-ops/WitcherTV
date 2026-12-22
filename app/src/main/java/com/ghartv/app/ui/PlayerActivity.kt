@@ -29,6 +29,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
@@ -279,7 +280,12 @@ class PlayerActivity : AppCompatActivity() {
         )
         networkMonitor = NetworkHelper.Monitor(this) { isConnected ->
             if (!isConnected) {
-                handleInternetLost()
+                lifecycleScope.launch {
+                    val reachable = NetworkHelper.checkInternetReachable(this@PlayerActivity)
+                    if (!reachable && !isFinishing && !isDestroyed) {
+                        handleInternetLost()
+                    }
+                }
             } else if (offlineController.isVisible || networkLostDuringPlayback) {
                 handleInternetRestored()
             }
@@ -1051,10 +1057,18 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun closeAllSidePanels() {
+        hideDrawerKeyboard()
+        handler.removeCallbacks(drawerPreviewRunnable)
+        pendingDrawerPreviewIndex = -1
         binding.channelDrawer.visibility = View.GONE
         binding.qualityPanel.visibility = View.GONE
         binding.sleepPanel.visibility = View.GONE
         binding.tracksPanel.visibility = View.GONE
+    }
+
+    private fun hideDrawerKeyboard() {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.etDrawerSearch.windowToken, 0)
     }
 
     private fun anySidePanelOpen(): Boolean {
@@ -1068,8 +1082,11 @@ class PlayerActivity : AppCompatActivity() {
         hideOsd()
         closeAllSidePanels()
         binding.channelDrawer.visibility = View.VISIBLE
-        binding.etDrawerSearch.setText("")
-        updateDrawerList("")
+        if (binding.etDrawerSearch.text.isNullOrEmpty()) {
+            updateDrawerList("")
+        } else {
+            binding.etDrawerSearch.setText("")
+        }
         binding.rvQuickChannels.scrollToPosition(currentIndex)
         binding.rvQuickChannels.post {
             binding.rvQuickChannels.layoutManager?.findViewByPosition(currentIndex)?.requestFocus()
@@ -1103,6 +1120,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun closeDrawer() {
+        hideDrawerKeyboard()
         handler.removeCallbacks(drawerPreviewRunnable)
         pendingDrawerPreviewIndex = -1
         binding.channelDrawer.visibility = View.GONE
@@ -1172,6 +1190,10 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun openTracksPanel() {
+        if (player == null) {
+            Toast.makeText(this, getString(R.string.tracks_none), Toast.LENGTH_SHORT).show()
+            return
+        }
         hideOsd()
         closeAllSidePanels()
         populateTracksPanel()
@@ -1347,6 +1369,26 @@ class PlayerActivity : AppCompatActivity() {
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
+
+        binding.etDrawerSearch.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                (event?.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_ENTER)
+            ) {
+                hideDrawerKeyboard()
+                val firstRow = binding.rvQuickChannels.layoutManager?.findViewByPosition(0)
+                (firstRow ?: binding.rvQuickChannels).requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.etDrawerSearch.setOnClickListener {
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(binding.etDrawerSearch, InputMethodManager.SHOW_IMPLICIT)
+        }
 
         binding.btnDrawerVoice.setOnClickListener { startVoiceSearch() }
     }
@@ -1724,7 +1766,7 @@ class PlayerActivity : AppCompatActivity() {
             is VoiceAction.FilterQuery -> {
                 if (binding.channelDrawer.visibility != View.VISIBLE) openDrawer()
                 binding.etDrawerSearch.setText(action.query)
-                updateDrawerList(action.query)
+                binding.etDrawerSearch.setSelection(action.query.length)
             }
         }
     }
@@ -1955,13 +1997,15 @@ class PlayerActivity : AppCompatActivity() {
                     toggleMute()
                     return true
                 }
-                KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_SEARCH -> {
-                    startVoiceSearch()
-                    return true
-                }
             }
 
             val inDrawerSearch = currentFocus is android.widget.EditText
+            if (keyCode == KeyEvent.KEYCODE_VOICE_ASSIST ||
+                (!inDrawerSearch && keyCode == KeyEvent.KEYCODE_SEARCH)
+            ) {
+                startVoiceSearch()
+                return true
+            }
             if (!inDrawerSearch && keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
                 val digit = keyCode - KeyEvent.KEYCODE_0
                 if (numberBuffer.length < 4) numberBuffer.append(digit)

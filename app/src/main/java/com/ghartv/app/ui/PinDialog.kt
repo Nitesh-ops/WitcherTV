@@ -3,8 +3,11 @@ package com.ghartv.app.ui
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.Window
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
 import com.ghartv.app.R
 import com.ghartv.app.databinding.DialogPinBinding
@@ -49,7 +52,10 @@ class PinDialog(
             }
         }
 
-        binding.btnPinCancel.setOnClickListener { dismiss() }
+        binding.btnPinCancel.setOnClickListener {
+            hideKeyboard()
+            dismiss()
+        }
         binding.btnPinConfirm.setOnClickListener {
             val entered = binding.etPinInput.text?.toString()?.trim().orEmpty()
             if (entered.length != 4 || !entered.all { it.isDigit() }) {
@@ -63,10 +69,29 @@ class PinDialog(
                 binding.etPinInput.setText("")
                 return@setOnClickListener
             }
+            hideKeyboard()
             onSuccess(entered)
             dismiss()
         }
 
+        binding.etPinInput.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                (event?.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_ENTER)
+            ) {
+                binding.btnPinConfirm.performClick()
+                true
+            } else {
+                false
+            }
+        }
+
+        setOnDismissListener { hideKeyboard() }
         binding.etPinInput.requestFocus()
+    }
+
+    private fun hideKeyboard() {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.etPinInput.windowToken, 0)
     }
 }

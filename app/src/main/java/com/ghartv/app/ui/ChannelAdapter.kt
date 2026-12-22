@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.ghartv.app.R
 import com.ghartv.app.data.Channel
@@ -26,24 +27,51 @@ class ChannelAdapter(
 
     private var channels: List<Channel> = emptyList()
     private var orderedFavorites: List<String> = emptyList()
+    private var boundMetaByUrl: Map<String, Pair<Boolean, String?>> = emptyMap()
 
     fun submitList(list: List<Channel>, orderedFavKeys: List<String>) {
+        val oldChannels = channels
+        val oldFavs = orderedFavorites
+        val oldMeta = boundMetaByUrl
+        val newMeta = list.associate { ch ->
+            ch.streamUrl to (HealthRepository.isKnownDead(prefs, ch) to EpgRepository.getNowNext(ch).now?.title)
+        }
+        if (oldChannels === list && oldFavs == orderedFavKeys && oldMeta == newMeta) return
+
+        val oldFavRank = oldFavs.withIndex().associate { it.value to it.index }
+        val newFavRank = orderedFavKeys.withIndex().associate { it.value to it.index }
+
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldChannels.size
+            override fun getNewListSize(): Int = list.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldChannels[oldItemPosition].streamUrl == list[newItemPosition].streamUrl
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val oldCh = oldChannels[oldItemPosition]
+                val newCh = list[newItemPosition]
+                val oldRank = oldFavRank[oldCh.stableKey] ?: -1
+                val newRank = newFavRank[newCh.stableKey] ?: -1
+                return oldCh == newCh &&
+                    oldRank == newRank &&
+                    oldMeta[oldCh.streamUrl] == newMeta[newCh.streamUrl]
+            }
+        })
+
         channels = list
         orderedFavorites = orderedFavKeys
-        notifyDataSetChanged()
+        boundMetaByUrl = newMeta
+        diff.dispatchUpdatesTo(this)
     }
 
     fun updateFavorites(orderedFavKeys: List<String>) {
-        orderedFavorites = orderedFavKeys
-        notifyDataSetChanged()
+        submitList(channels, orderedFavKeys)
     }
 
     fun updateSingleFavorite(channelKey: String, orderedFavKeys: List<String>) {
-        orderedFavorites = orderedFavKeys
-        val idx = channels.indexOfFirst { it.stableKey == channelKey }
-        if (idx >= 0) {
-            notifyItemChanged(idx)
-        }
+        submitList(channels, orderedFavKeys)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -109,6 +137,7 @@ class ChannelAdapter(
         LogoLoader.load(ch, b.ivLogo, b.tvLogoFallback)
 
         val focusedNow = b.cardRoot.hasFocus()
+        b.cardRoot.animate().cancel()
         b.cardRoot.scaleX = if (focusedNow) 1.06f else 1.0f
         b.cardRoot.scaleY = if (focusedNow) 1.06f else 1.0f
         b.cardRoot.elevation = if (focusedNow) 12f else 0f
