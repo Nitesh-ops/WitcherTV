@@ -16,6 +16,7 @@ import com.ghartv.app.data.Channel
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.UpdateManager
 import com.ghartv.app.databinding.DialogUpdateBinding
+import com.ghartv.app.util.BrandText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,6 +47,12 @@ class UpdateDialog(
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         binding = DialogUpdateBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        BrandText.apply(
+            binding.tvUpdateTitle,
+            context.getString(R.string.update_suffix),
+            useBadgeH = true
+        )
 
         binding.tvAppVersionBadge.text = "v${BuildConfig.VERSION_NAME}"
 

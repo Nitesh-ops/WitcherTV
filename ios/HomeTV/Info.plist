@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>WitcherTV</string>
+    <string>HomeTV</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -35,9 +35,9 @@
         <true/>
     </dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>WitcherTV uses the microphone for English and Hindi voice search to find live channels.</string>
+    <string>HomeTV uses the microphone for English and Hindi voice search to find live channels.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>WitcherTV converts your voice into channel search queries in English and Hindi.</string>
+    <string>HomeTV converts your voice into channel search queries in English and Hindi.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

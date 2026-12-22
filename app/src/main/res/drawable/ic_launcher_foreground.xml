@@ -3,6 +3,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Minimal antenna ears -->
     <path
         android:pathData="M45,35L38,26"
         android:strokeWidth="3"
@@ -19,31 +20,41 @@
     <path
         android:fillColor="#FF3B5C"
         android:pathData="M70,24a2.4,2.4 0 1,0 0,4.8a2.4,2.4 0 1,0 0,-4.8z" />
+    <!-- Outer cinema crimson TV bezel -->
     <path
         android:fillColor="#E11D48"
         android:pathData="M32,35h44c5.5,0 10,4.5 10,10v22c0,5.5 -4.5,10 -10,10H32c-5.5,0 -10,-4.5 -10,-10V45c0,-5.5 4.5,-10 10,-10z" />
     <path
         android:fillColor="#FB7185"
         android:pathData="M32,35h44c4.3,0 8,2.7 9.4,6.5C83.9,39.4 80.2,37.8 76,37.8H32c-4.2,0 -7.9,1.6 -9.4,3.7C24,37.7 27.7,35 32,35z" />
+    <!-- Dark glass TV screen -->
     <path
         android:fillColor="#0E0E13"
         android:pathData="M33,39h42c3.3,0 6,2.7 6,6v22c0,3.3 -2.7,6 -6,6H33c-3.3,0 -6,-2.7 -6,-6V45c0,-3.3 2.7,-6 6,-6z" />
     <path
         android:fillColor="#1A151B"
         android:pathData="M33,39h29L39,73H33c-3.3,0 -6,-2.7 -6,-6V45c0,-3.3 2.7,-6 6,-6z" />
-    <path
-        android:fillColor="#26121A"
-        android:pathData="M54,44a12,12 0 1,0 0,24a12,12 0 1,0 0,-24z" />
-    <path
-        android:pathData="M54,44a12,12 0 1,0 0,24a12,12 0 1,0 0,-24z"
-        android:strokeWidth="2"
-        android:strokeColor="#FF3B5C" />
+    <!-- Bold HomeTV "H" monogram -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M50.5,50L61.5,56L50.5,62z" />
+        android:pathData="M42,44h5.5c1.3,0 2.3,1 2.3,2.3v19.4c0,1.3 -1,2.3 -2.3,2.3H42c-1.3,0 -2.3,-1 -2.3,-2.3V46.3c0,-1.3 1,-2.3 2.3,-2.3z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60.5,44H66c1.3,0 2.3,1 2.3,2.3v19.4c0,1.3 -1,2.3 -2.3,2.3h-5.5c-1.3,0 -2.3,-1 -2.3,-2.3V46.3c0,-1.3 1,-2.3 2.3,-2.3z" />
     <path
         android:fillColor="#FF3B5C"
-        android:pathData="M73,44a2.2,2.2 0 1,0 0,4.4a2.2,2.2 0 1,0 0,-4.4z" />
+        android:pathData="M47,53h14v6H47z" />
+    <path
+        android:fillColor="#FF8FA3"
+        android:pathData="M47,53h14v2H47z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52.2,54L56.8,56L52.2,58z" />
+    <!-- Live dot -->
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M74,43.5a2.1,2.1 0 1,0 0,4.2a2.1,2.1 0 1,0 0,-4.2z" />
+    <!-- Stand -->
     <path
         android:fillColor="#E11D48"
         android:pathData="M48,77h12v3.5h-12z" />

@@ -1,4 +1,4 @@
-"app_name" = "WitcherTV";
+"app_name" = "HomeTV";
 "app_tagline" = "Free Ad-Free Indian TV";
 "app_subtitle_count" = "Free Ad-Free Indian TV  •  %d channels";
 
@@ -93,7 +93,7 @@
 "quality_now_playing" = "Now playing: %@  (Mode: %@)";
 "quality_mode_only" = "Mode: %@";
 
-"settings_title" = "WitcherTV Settings";
+"settings_title" = "HomeTV Settings";
 "settings_language" = "Language / भाषा";
 "lang_english" = "English";
 "lang_hindi" = "हिन्दी (Hindi)";
@@ -108,7 +108,7 @@
 "toast_default_url_restored" = "Default Indian FTA URL restored";
 "toast_invalid_url" = "Please enter a valid http/https M3U URL";
 
-"update_title" = "WitcherTV Updates";
+"update_title" = "HomeTV Updates";
 "update_checking" = "Checking latest channels...";
 "update_channels_heading" = "CHANNELS & STREAM LINKS";
 "update_fetching_channels" = "Fetching latest Indian free-to-air channels...";
@@ -119,7 +119,7 @@
 "update_channels_latest" = "\nYour channel list is already the latest.";
 "update_channels_removed" = " (%d offline removed.)";
 "update_channels_error" = "Could not reach playlist server (%@).\nKeeping your %d cached channels.";
-"update_app_ios_info" = "Installed: WitcherTV iOS v%@\nOn iOS, app updates are delivered via TestFlight, App Store, or re-sideloading the latest IPA from GitHub.";
+"update_app_ios_info" = "Installed: HomeTV iOS v%@\nOn iOS, app updates are delivered via TestFlight, App Store, or re-sideloading the latest IPA from GitHub.";
 "update_done_finished" = "Update check finished";
 "btn_clear_logos" = "Clear Logo Cache";
 "btn_check_again" = "Check Again";

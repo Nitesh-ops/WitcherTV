@@ -78,7 +78,7 @@ object ChannelRepository {
             runCatching {
                 val request = Request.Builder()
                     .url(url)
-                    .header("User-Agent", "WitcherTV/1.1 (Android TV)")
+                    .header("User-Agent", "HomeTV/1.3 (Android TV)")
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->

@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.3.5",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.5/WitcherTV.apk",
-  "changelog": "v1.3.5 update: Added phone-only player controls inspired by YouTube & Netflix — Screen Fit, Touch Lock (with Tap to Unlock), and Screen Rotation on the top-right (strictly hidden on Android TV), plus an easy thumb-friendly PiP button on the bottom-right. Fixed the 'Hide offline / dead channels' toggle in Settings so changes save immediately. Added an automatic background stream health checker with live scan progress and a 'Scan Streams Now' button to identify and hide dead URLs automatically."
+  "versionCode": 12,
+  "versionName": "1.3.6",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.6/HomeTV.apk",
+  "changelog": "v1.3.6 update: Rebranded app to HomeTV with a redesigned H monogram icon, TV banner, and stylized Cinema Crimson H wordmark across Home, Splash, Settings, Updates, Offline, and Player screens (including code, iOS project, and scripts). Redesigned Settings with clean cards, minimal labels, and real animated ON/OFF toggle switches; Playback & Filters now shows only the 6 core options (Auto-play, Live preview, Hide offline, Auto health check + Scan, Nav sounds, and Auto-boot on TV); Playlists & Profiles and source URLs (M3U Playlist URL, App Update URL, XMLTV EPG URL, Playlist JSON Health URL) are grouped cleanly with minimal text. Added © 2026 Nitesh • HomeTV copyright notice in Settings. Made the Home navigation header non-sticky so it scrolls smoothly along with channels."
 }

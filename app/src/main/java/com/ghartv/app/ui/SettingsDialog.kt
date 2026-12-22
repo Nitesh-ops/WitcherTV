@@ -18,6 +18,7 @@ import com.ghartv.app.data.PlaylistProfile
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.DialogSettingsBinding
+import com.ghartv.app.util.BrandText
 import com.ghartv.app.util.LocaleHelper
 import com.ghartv.app.util.NetworkHelper
 import com.ghartv.app.util.TvLauncherHelper
@@ -38,13 +39,8 @@ class SettingsDialog(
     private var autoPlayLast: Boolean = prefs.autoPlayLastChannel
     private var navSounds: Boolean = prefs.navSoundsEnabled
     private var livePreview: Boolean = prefs.livePreviewEnabled
-    private var hideGeo: Boolean = prefs.hideGeoBlocked
     private var hideDead: Boolean = prefs.hideDeadChannels
     private var autoHealthCheck: Boolean = prefs.autoHealthCheckEnabled
-    private var autoSkip: Boolean = prefs.autoSkipOffline
-    private var dialFavsFirst: Boolean = prefs.dialFavoritesFirst
-    private var showStats: Boolean = prefs.showStatsOverlay
-    private var pipOnLeave: Boolean = prefs.enablePipOnLeave
     private var autoBoot: Boolean = prefs.autoLaunchOnBoot
 
     private val healthListener = object : HealthRepository.Listener {
@@ -103,6 +99,13 @@ class SettingsDialog(
         binding = DialogSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        BrandText.apply(
+            binding.tvSettingsTitle,
+            context.getString(R.string.settings_suffix),
+            useBadgeH = true
+        )
+        applyCopyrightStyling()
+
         binding.etPlaylistUrl.setText(prefs.playlistUrl)
         binding.etUpdateUrl.setText(prefs.updateManifestUrl)
         binding.etEpgUrl.setText(prefs.epgUrl)
@@ -134,31 +137,19 @@ class SettingsDialog(
         binding.btnToggleAutoPlay.setOnClickListener {
             autoPlayLast = !autoPlayLast
             prefs.autoPlayLastChannel = autoPlayLast
-            refreshAllToggles()
-            onToggleChanged?.invoke()
-        }
-        binding.btnToggleNavSounds.setOnClickListener {
-            navSounds = !navSounds
-            prefs.navSoundsEnabled = navSounds
-            refreshAllToggles()
+            refreshAllToggles(animate = true)
             onToggleChanged?.invoke()
         }
         binding.btnToggleLivePreview.setOnClickListener {
             livePreview = !livePreview
             prefs.livePreviewEnabled = livePreview
-            refreshAllToggles()
-            onToggleChanged?.invoke()
-        }
-        binding.btnToggleHideGeo.setOnClickListener {
-            hideGeo = !hideGeo
-            prefs.hideGeoBlocked = hideGeo
-            refreshAllToggles()
+            refreshAllToggles(animate = true)
             onToggleChanged?.invoke()
         }
         binding.btnToggleHideDead.setOnClickListener {
             hideDead = !hideDead
             prefs.hideDeadChannels = hideDead
-            refreshAllToggles()
+            refreshAllToggles(animate = true)
             refreshHealthStatusText()
             onToggleChanged?.invoke()
             Toast.makeText(
@@ -175,7 +166,7 @@ class SettingsDialog(
         binding.btnToggleAutoHealth.setOnClickListener {
             autoHealthCheck = !autoHealthCheck
             prefs.autoHealthCheckEnabled = autoHealthCheck
-            refreshAllToggles()
+            refreshAllToggles(animate = true)
             if (autoHealthCheck && !HealthRepository.isScanning() && HealthRepository.shouldRunAutoCheck(prefs)) {
                 triggerManualHealthScan(showAlreadyToast = false)
             }
@@ -183,34 +174,16 @@ class SettingsDialog(
         binding.btnRunHealthCheck.setOnClickListener {
             triggerManualHealthScan(showAlreadyToast = true)
         }
-        binding.btnToggleAutoSkip.setOnClickListener {
-            autoSkip = !autoSkip
-            prefs.autoSkipOffline = autoSkip
-            refreshAllToggles()
-            onToggleChanged?.invoke()
-        }
-        binding.btnToggleDialFavs.setOnClickListener {
-            dialFavsFirst = !dialFavsFirst
-            prefs.dialFavoritesFirst = dialFavsFirst
-            refreshAllToggles()
-            onToggleChanged?.invoke()
-        }
-        binding.btnToggleShowStats.setOnClickListener {
-            showStats = !showStats
-            prefs.showStatsOverlay = showStats
-            refreshAllToggles()
-            onToggleChanged?.invoke()
-        }
-        binding.btnTogglePip.setOnClickListener {
-            pipOnLeave = !pipOnLeave
-            prefs.enablePipOnLeave = pipOnLeave
-            refreshAllToggles()
+        binding.btnToggleNavSounds.setOnClickListener {
+            navSounds = !navSounds
+            prefs.navSoundsEnabled = navSounds
+            refreshAllToggles(animate = true)
             onToggleChanged?.invoke()
         }
         binding.btnToggleAutoBoot.setOnClickListener {
             autoBoot = !autoBoot
             prefs.autoLaunchOnBoot = autoBoot
-            refreshAllToggles()
+            refreshAllToggles(animate = true)
             onToggleChanged?.invoke()
         }
 
@@ -280,7 +253,6 @@ class SettingsDialog(
         listOf(
             binding.btnClearFavs,
             binding.btnResetPlaylist,
-            binding.btnSaveSettings,
             binding.btnSetPin,
             binding.btnRemovePin,
             binding.btnHiddenCategories,
@@ -296,6 +268,13 @@ class SettingsDialog(
             btn.setOnFocusChangeListener { _, hasFocus ->
                 btn.setTextColor(if (hasFocus) darkColor else whiteColor)
             }
+        }
+        binding.btnSaveSettings.setOnFocusChangeListener { v, hasFocus ->
+            v.animate()
+                .scaleX(if (hasFocus) 1.05f else 1.0f)
+                .scaleY(if (hasFocus) 1.05f else 1.0f)
+                .setDuration(120L)
+                .start()
         }
         binding.btnCloseSettings.setOnFocusChangeListener { _, hasFocus ->
             binding.btnCloseSettings.setColorFilter(if (hasFocus) darkColor else whiteColor)
@@ -329,13 +308,8 @@ class SettingsDialog(
             prefs.autoPlayLastChannel = autoPlayLast
             prefs.navSoundsEnabled = navSounds
             prefs.livePreviewEnabled = livePreview
-            prefs.hideGeoBlocked = hideGeo
             prefs.hideDeadChannels = hideDead
             prefs.autoHealthCheckEnabled = autoHealthCheck
-            prefs.autoSkipOffline = autoSkip
-            prefs.dialFavoritesFirst = dialFavsFirst
-            prefs.showStatsOverlay = showStats
-            prefs.enablePipOnLeave = pipOnLeave
             prefs.autoLaunchOnBoot = autoBoot
             prefs.setHiddenCategories(hiddenCategories)
             prefs.updateManifestUrl = binding.etUpdateUrl.text.toString().trim()
@@ -430,7 +404,9 @@ class SettingsDialog(
     }
 
     private fun setupTvLauncherSection() {
-        if (!TvLauncherHelper.isTv(context)) {
+        val isTv = TvLauncherHelper.isTv(context)
+        binding.btnToggleAutoBoot.visibility = if (isTv) View.VISIBLE else View.GONE
+        if (!isTv) {
             binding.tvLauncherSection.visibility = View.GONE
             return
         }
@@ -440,7 +416,7 @@ class SettingsDialog(
         binding.btnToggleDefaultLauncher.setOnClickListener {
             val enableNow = !TvLauncherHelper.isHomeAliasEnabled(context)
             TvLauncherHelper.setHomeAliasEnabled(context, enableNow)
-            refreshTvLauncherState()
+            refreshTvLauncherState(animate = true)
             if (enableNow) {
                 Toast.makeText(context, context.getString(R.string.tv_launcher_enabled), Toast.LENGTH_LONG).show()
                 TvLauncherHelper.openHomePicker(context)
@@ -467,7 +443,7 @@ class SettingsDialog(
         }
     }
 
-    private fun refreshTvLauncherState() {
+    private fun refreshTvLauncherState(animate: Boolean = false) {
         val enabled = TvLauncherHelper.isHomeAliasEnabled(context)
         val isDefault = TvLauncherHelper.isDefaultLauncher(context)
         binding.btnChooseHomeApp.visibility = if (enabled) View.VISIBLE else View.GONE
@@ -482,6 +458,7 @@ class SettingsDialog(
                 if (enabled) R.color.accent_green else R.color.text_muted
             )
         )
+        updateSwitchVisual(binding.trackDefaultLauncher, binding.thumbDefaultLauncher, enabled, animate)
     }
 
     private fun refreshParentalButtons() {
@@ -575,21 +552,58 @@ class SettingsDialog(
         }
     }
 
-    private fun refreshAllToggles() {
-        setToggleText(binding.tvAutoPlayState, autoPlayLast)
-        setToggleText(binding.tvNavSoundsState, navSounds)
-        setToggleText(binding.tvLivePreviewState, livePreview)
-        setToggleText(binding.tvHideGeoState, hideGeo)
-        setToggleText(binding.tvHideDeadState, hideDead)
-        setToggleText(binding.tvAutoHealthState, autoHealthCheck)
-        setToggleText(binding.tvAutoSkipState, autoSkip)
-        setToggleText(binding.tvDialFavsState, dialFavsFirst)
-        setToggleText(binding.tvShowStatsState, showStats)
-        setToggleText(binding.tvPipState, pipOnLeave)
-        setToggleText(binding.tvAutoBootState, autoBoot)
+    private fun applyCopyrightStyling() {
+        val raw = context.getString(R.string.settings_copyright)
+        val ssb = android.text.SpannableString(raw)
+        val nameIdx = raw.indexOf("Nitesh")
+        if (nameIdx >= 0) {
+            ssb.setSpan(
+                android.text.style.ForegroundColorSpan(
+                    ContextCompat.getColor(context, R.color.text_primary)
+                ),
+                nameIdx,
+                nameIdx + "Nitesh".length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        val hIdx = raw.indexOf("HomeTV")
+        if (hIdx >= 0) {
+            ssb.setSpan(
+                android.text.style.ForegroundColorSpan(
+                    ContextCompat.getColor(context, R.color.accent_focus)
+                ),
+                hIdx,
+                hIdx + 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            ssb.setSpan(
+                android.text.style.ForegroundColorSpan(
+                    ContextCompat.getColor(context, R.color.text_secondary)
+                ),
+                hIdx + 1,
+                hIdx + "HomeTV".length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        binding.tvSettingsCopyright.text = ssb
     }
 
-    private fun setToggleText(tv: TextView, enabled: Boolean) {
+    private fun refreshAllToggles(animate: Boolean = false) {
+        setToggleState(binding.tvAutoPlayState, binding.trackAutoPlay, binding.thumbAutoPlay, autoPlayLast, animate)
+        setToggleState(binding.tvLivePreviewState, binding.trackLivePreview, binding.thumbLivePreview, livePreview, animate)
+        setToggleState(binding.tvHideDeadState, binding.trackHideDead, binding.thumbHideDead, hideDead, animate)
+        setToggleState(binding.tvAutoHealthState, binding.trackAutoHealth, binding.thumbAutoHealth, autoHealthCheck, animate)
+        setToggleState(binding.tvNavSoundsState, binding.trackNavSounds, binding.thumbNavSounds, navSounds, animate)
+        setToggleState(binding.tvAutoBootState, binding.trackAutoBoot, binding.thumbAutoBoot, autoBoot, animate)
+    }
+
+    private fun setToggleState(
+        tv: TextView,
+        track: View,
+        thumb: View,
+        enabled: Boolean,
+        animate: Boolean
+    ) {
         tv.text = context.getString(if (enabled) R.string.qual_on else R.string.qual_off)
         tv.setTextColor(
             ContextCompat.getColor(
@@ -597,5 +611,28 @@ class SettingsDialog(
                 if (enabled) R.color.accent_green else R.color.text_muted
             )
         )
+        updateSwitchVisual(track, thumb, enabled, animate)
+    }
+
+    private fun updateSwitchVisual(
+        track: View,
+        thumb: View,
+        enabled: Boolean,
+        animate: Boolean
+    ) {
+        track.setBackgroundResource(
+            if (enabled) R.drawable.bg_toggle_track_on else R.drawable.bg_toggle_track_off
+        )
+        val travelPx = context.resources.displayMetrics.density * 22f
+        val targetX = if (enabled) travelPx else 0f
+        if (animate) {
+            thumb.animate()
+                .translationX(targetX)
+                .setDuration(140L)
+                .start()
+        } else {
+            thumb.animate().cancel()
+            thumb.translationX = targetX
+        }
     }
 }

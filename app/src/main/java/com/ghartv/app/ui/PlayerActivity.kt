@@ -65,6 +65,7 @@ import com.ghartv.app.data.HealthRepository
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.QualityMode
 import com.ghartv.app.databinding.ActivityPlayerBinding
+import com.ghartv.app.util.BrandText
 import com.ghartv.app.util.LocaleHelper
 import com.ghartv.app.util.NetworkHelper
 import com.ghartv.app.util.SoundEffects
@@ -265,6 +266,8 @@ class PlayerActivity : AppCompatActivity() {
 
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        BrandText.apply(binding.tvCastFooterBrand)
 
         prefs = PrefsManager(this)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager

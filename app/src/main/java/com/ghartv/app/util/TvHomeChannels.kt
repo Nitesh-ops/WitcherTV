@@ -19,12 +19,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Publishes WitcherTV Favorites & Recently Watched directly onto the Android TV / Mi TV
+ * Publishes HomeTV Favorites & Recently Watched directly onto the Android TV / Mi TV
  * home screen launcher (API 26+ TV devices only; complete no-op on phones).
  */
 object TvHomeChannels {
 
-    private const val PREF_NAME = "witcher_tv_home_channels"
+    private const val PREF_NAME = "home_tv_home_channels"
     private const val KEY_CHANNEL_ID = "fav_channel_id"
 
     fun isAndroidTv(context: Context): Boolean {

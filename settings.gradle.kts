@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WitcherTV"
+rootProject.name = "HomeTV"
 include(":app")

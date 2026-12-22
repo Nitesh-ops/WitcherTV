@@ -65,11 +65,11 @@ final class ChannelRepository: ObservableObject {
 
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
         request.setValue("*/*", forHTTPHeaderField: "Accept")
-        request.setValue("WitcherTV-iOS/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("HomeTV-iOS/1.0", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw NSError(domain: "WitcherTV", code: http.statusCode, userInfo: [
+            throw NSError(domain: "HomeTV", code: http.statusCode, userInfo: [
                 NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"
             ])
         }
@@ -83,7 +83,7 @@ final class ChannelRepository: ObservableObject {
         }.value
 
         guard !parsed.isEmpty else {
-            throw NSError(domain: "WitcherTV", code: -1, userInfo: [
+            throw NSError(domain: "HomeTV", code: -1, userInfo: [
                 NSLocalizedDescriptionKey: "No playable channels found in playlist"
             ])
         }

@@ -17,6 +17,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -26,8 +27,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.ghartv.app.R
 import com.ghartv.app.cast.CastManager
 import com.ghartv.app.data.BackupManager
@@ -40,6 +43,8 @@ import com.ghartv.app.data.M3uParser
 import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.data.UpdateManager
 import com.ghartv.app.databinding.ActivityMainBinding
+import com.ghartv.app.databinding.ViewHomeHeaderBinding
+import com.ghartv.app.util.BrandText
 import com.ghartv.app.util.LivePreviewPlayer
 import com.ghartv.app.util.LocaleHelper
 import com.ghartv.app.util.LogoLoader
@@ -57,6 +62,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var headerBinding: ViewHomeHeaderBinding
     private lateinit var prefs: PrefsManager
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var channelAdapter: ChannelAdapter
@@ -82,7 +88,7 @@ class MainActivity : AppCompatActivity() {
     private val hideUpdateToastRunnable = Runnable { fadeOutUpdateToast() }
     private val clockRunnable = object : Runnable {
         override fun run() {
-            binding.tvClock.text = TimeFormat.nowTime()
+            headerBinding.tvClock.text = TimeFormat.nowTime()
             handler.postDelayed(this, 15_000L)
         }
     }
@@ -211,6 +217,10 @@ class MainActivity : AppCompatActivity() {
         splashShown = savedInstanceState?.getBoolean(KEY_SPLASH_SHOWN, false) == true
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        headerBinding = ViewHomeHeaderBinding.inflate(layoutInflater, binding.rvChannels, false)
+        BrandText.apply(headerBinding.tvHeaderBrand)
+        BrandText.apply(binding.tvSplashTitle)
 
         prefs = PrefsManager(this)
         TvLauncherHelper.ensureDisabledOnPhone(this)
@@ -405,35 +415,35 @@ class MainActivity : AppCompatActivity() {
     private fun updateCastBanner() {
         if (CastManager.isCasting()) {
             val device = CastManager.connectedDeviceName() ?: "TV"
-            binding.tvCastBannerText.text = getString(R.string.cast_home_banner, device)
-            binding.castStatusBanner.visibility = View.VISIBLE
+            headerBinding.tvCastBannerText.text = getString(R.string.cast_home_banner, device)
+            headerBinding.castStatusBanner.visibility = View.VISIBLE
         } else {
-            binding.castStatusBanner.visibility = View.GONE
+            headerBinding.castStatusBanner.visibility = View.GONE
         }
     }
 
     private fun setupHeaderActions() {
-        CastManager.setupCastButton(this, binding.btnCast)
-        binding.btnCastBannerStop.setOnClickListener { CastManager.stopCasting() }
+        CastManager.setupCastButton(this, headerBinding.btnCast)
+        headerBinding.btnCastBannerStop.setOnClickListener { CastManager.stopCasting() }
 
         binding.updateToastBanner.setOnClickListener {
             handler.removeCallbacks(hideUpdateToastRunnable)
             fadeOutUpdateToast()
-            binding.btnUpdate.performClick()
+            headerBinding.btnUpdate.performClick()
         }
 
-        binding.btnVoiceSearch.setOnClickListener { startVoiceSearch() }
-        binding.btnSearch.setOnClickListener { toggleSearchBar() }
+        headerBinding.btnVoiceSearch.setOnClickListener { startVoiceSearch() }
+        headerBinding.btnSearch.setOnClickListener { toggleSearchBar() }
 
-        binding.btnUpdate.setOnClickListener {
+        headerBinding.btnUpdate.setOnClickListener {
             UpdateDialog(
                 context = this,
                 scope = lifecycleScope,
                 prefs = prefs,
                 onChannelsUpdated = { updated ->
                     allChannels = updated
-                    binding.tvSubtitle.text = getString(R.string.app_subtitle_count, allChannels.size)
-                    binding.tvSyncStatus.text = getString(R.string.status_updated_count, updated.size)
+                    headerBinding.tvSubtitle.text = getString(R.string.app_subtitle_count, allChannels.size)
+                    headerBinding.tvSyncStatus.text = getString(R.string.status_updated_count, updated.size)
                     refreshFavoritesAndContinue()
                     applyFilter()
                     syncTvLauncherRow()
@@ -441,7 +451,7 @@ class MainActivity : AppCompatActivity() {
             ).show()
         }
 
-        binding.btnSettings.setOnClickListener {
+        headerBinding.btnSettings.setOnClickListener {
             if (prefs.isParentalLockEnabled) {
                 PinDialog(this, isSettingNewPin = false, expectedPin = prefs.parentalPin) {
                     openSettingsDialog()
@@ -454,30 +464,30 @@ class MainActivity : AppCompatActivity() {
         val darkColor = ContextCompat.getColor(this, R.color.text_dark)
         val whiteColor = ContextCompat.getColor(this, R.color.text_primary)
 
-        binding.btnVoiceSearch.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnVoiceSearch.setColorFilter(if (hasFocus) darkColor else whiteColor)
+        headerBinding.btnVoiceSearch.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.btnVoiceSearch.setColorFilter(if (hasFocus) darkColor else whiteColor)
         }
-        binding.btnSearch.setOnFocusChangeListener { _, hasFocus ->
+        headerBinding.btnSearch.setOnFocusChangeListener { _, hasFocus ->
             val c = if (hasFocus) darkColor else whiteColor
-            binding.tvSearchLabel.setTextColor(c)
-            binding.ivSearchIcon.setColorFilter(c)
+            headerBinding.tvSearchLabel.setTextColor(c)
+            headerBinding.ivSearchIcon.setColorFilter(c)
         }
-        binding.btnUpdate.setOnFocusChangeListener { _, hasFocus ->
+        headerBinding.btnUpdate.setOnFocusChangeListener { _, hasFocus ->
             val c = if (hasFocus) darkColor else whiteColor
-            binding.tvUpdateLabel.setTextColor(c)
-            binding.ivUpdateIcon.setColorFilter(c)
+            headerBinding.tvUpdateLabel.setTextColor(c)
+            headerBinding.ivUpdateIcon.setColorFilter(c)
         }
-        binding.btnSettings.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnSettings.setColorFilter(if (hasFocus) darkColor else whiteColor)
+        headerBinding.btnSettings.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.btnSettings.setColorFilter(if (hasFocus) darkColor else whiteColor)
         }
-        binding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnClearSearch.setTextColor(if (hasFocus) darkColor else whiteColor)
+        headerBinding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.btnClearSearch.setTextColor(if (hasFocus) darkColor else whiteColor)
         }
-        binding.btnLanguageFilter.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnLanguageFilter.setTextColor(if (hasFocus) darkColor else whiteColor)
+        headerBinding.btnLanguageFilter.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.btnLanguageFilter.setTextColor(if (hasFocus) darkColor else whiteColor)
         }
-        binding.btnQuickFilterClean.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnQuickFilterClean.setTextColor(if (hasFocus) darkColor else whiteColor)
+        headerBinding.btnQuickFilterClean.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.btnQuickFilterClean.setTextColor(if (hasFocus) darkColor else whiteColor)
         }
     }
 
@@ -561,7 +571,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupFilterButtons() {
         updateFilterButtons()
 
-        binding.btnLanguageFilter.setOnClickListener {
+        headerBinding.btnLanguageFilter.setOnClickListener {
             val languages = listOf(PrefsManager.LANG_FILTER_ALL) + M3uParser.availableLanguages(allChannels)
             val labels = languages.map { lang ->
                 if (lang == PrefsManager.LANG_FILTER_ALL) getString(R.string.lang_filter_all) else lang
@@ -580,7 +590,7 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        binding.btnQuickFilterClean.setOnClickListener {
+        headerBinding.btnQuickFilterClean.setOnClickListener {
             val currentlyClean = prefs.hideGeoBlocked || prefs.hideDeadChannels
             prefs.hideGeoBlocked = !currentlyClean
             prefs.hideDeadChannels = !currentlyClean
@@ -594,10 +604,10 @@ class MainActivity : AppCompatActivity() {
         val langLabel = if (lang == PrefsManager.LANG_FILTER_ALL) {
             getString(R.string.cat_all)
         } else lang
-        binding.btnLanguageFilter.text = getString(R.string.lang_filter_label, langLabel)
+        headerBinding.btnLanguageFilter.text = getString(R.string.lang_filter_label, langLabel)
 
         val cleanOn = prefs.hideGeoBlocked || prefs.hideDeadChannels
-        binding.btnQuickFilterClean.text = getString(
+        headerBinding.btnQuickFilterClean.text = getString(
             R.string.btn_hide_geo_dead,
             getString(if (cleanOn) R.string.filter_clean else R.string.filter_all_shown)
         )
@@ -612,9 +622,9 @@ class MainActivity : AppCompatActivity() {
             currentCategory = selected
             applyFilter()
         }
-        binding.rvCategories.layoutManager =
+        headerBinding.rvCategories.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        binding.rvCategories.adapter = categoryAdapter
+        headerBinding.rvCategories.adapter = categoryAdapter
     }
 
     private fun updateVisibleCategories() {
@@ -649,10 +659,19 @@ class MainActivity : AppCompatActivity() {
             resources.configuration.screenWidthDp >= 580 -> 3
             else -> 2
         }
-        binding.rvChannels.layoutManager = GridLayoutManager(this, spanCount)
+        val gridLayoutManager = GridLayoutManager(this, spanCount)
+        gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                return if (position == 0) spanCount else 1
+            }
+        }
+        binding.rvChannels.layoutManager = gridLayoutManager
         binding.rvChannels.setHasFixedSize(false)
         binding.rvChannels.itemAnimator = null
-        binding.rvChannels.adapter = channelAdapter
+        binding.rvChannels.adapter = ConcatAdapter(
+            SingleHeaderAdapter(headerBinding.root),
+            channelAdapter
+        )
     }
 
     private fun showChannelActionsDialog(ch: Channel) {
@@ -697,7 +716,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
+        headerBinding.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 searchQuery = s?.toString()?.trim().orEmpty()
@@ -706,7 +725,7 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        binding.etSearch.setOnEditorActionListener { _, actionId, _ ->
+        headerBinding.etSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 hideKeyboard()
                 binding.rvChannels.requestFocus()
@@ -714,8 +733,8 @@ class MainActivity : AppCompatActivity() {
             } else false
         }
 
-        binding.btnClearSearch.setOnClickListener {
-            binding.etSearch.setText("")
+        headerBinding.btnClearSearch.setOnClickListener {
+            headerBinding.etSearch.setText("")
             searchQuery = ""
             hideKeyboard()
             applyFilter()
@@ -755,7 +774,7 @@ class MainActivity : AppCompatActivity() {
             voiceIntentLauncher.launch(intent)
         } catch (_: Throwable) {
             Toast.makeText(this, getString(R.string.voice_unavailable), Toast.LENGTH_LONG).show()
-            if (binding.searchBarContainer.visibility != View.VISIBLE) {
+            if (headerBinding.searchBarContainer.visibility != View.VISIBLE) {
                 toggleSearchBar()
             }
         }
@@ -778,12 +797,12 @@ class MainActivity : AppCompatActivity() {
             is VoiceAction.OpenCategory -> {
                 if (prefs.isCategoryHidden(action.category)) return
                 searchQuery = ""
-                binding.etSearch.setText("")
-                binding.searchBarContainer.visibility = View.GONE
+                headerBinding.etSearch.setText("")
+                headerBinding.searchBarContainer.visibility = View.GONE
                 currentCategory = action.category
                 categoryAdapter.select(action.category)
                 val catPos = visibleCategoriesList().indexOf(action.category)
-                if (catPos >= 0) binding.rvCategories.scrollToPosition(catPos)
+                if (catPos >= 0) headerBinding.rvCategories.scrollToPosition(catPos)
                 applyFilter()
                 Toast.makeText(
                     this,
@@ -792,8 +811,9 @@ class MainActivity : AppCompatActivity() {
                 ).show()
             }
             is VoiceAction.FilterQuery -> {
-                binding.searchBarContainer.visibility = View.VISIBLE
-                binding.etSearch.setText(action.query)
+                binding.rvChannels.scrollToPosition(0)
+                headerBinding.searchBarContainer.visibility = View.VISIBLE
+                headerBinding.etSearch.setText(action.query)
                 searchQuery = action.query
                 applyFilter()
                 Toast.makeText(
@@ -806,34 +826,35 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleSearchBar() {
-        if (binding.searchBarContainer.visibility == View.VISIBLE) {
-            binding.searchBarContainer.visibility = View.GONE
-            binding.etSearch.setText("")
+        if (headerBinding.searchBarContainer.visibility == View.VISIBLE) {
+            headerBinding.searchBarContainer.visibility = View.GONE
+            headerBinding.etSearch.setText("")
             searchQuery = ""
             hideKeyboard()
             applyFilter()
         } else {
-            binding.searchBarContainer.visibility = View.VISIBLE
-            binding.etSearch.requestFocus()
+            binding.rvChannels.scrollToPosition(0)
+            headerBinding.searchBarContainer.visibility = View.VISIBLE
+            headerBinding.etSearch.requestFocus()
             val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-            imm?.showSoftInput(binding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+            imm?.showSoftInput(headerBinding.etSearch, InputMethodManager.SHOW_IMPLICIT)
         }
     }
 
     private fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(binding.etSearch.windowToken, 0)
+        imm?.hideSoftInputFromWindow(headerBinding.etSearch.windowToken, 0)
     }
 
     private fun loadChannels() {
         lifecycleScope.launch {
-            binding.tvSyncStatus.text = getString(R.string.status_loading_channels)
+            headerBinding.tvSyncStatus.text = getString(R.string.status_loading_channels)
             val initial = ChannelRepository.loadInitialChannels(this@MainActivity)
             allChannels = initial
-            binding.tvSubtitle.text = getString(R.string.app_subtitle_count, allChannels.size)
+            headerBinding.tvSubtitle.text = getString(R.string.app_subtitle_count, allChannels.size)
             refreshFavoritesAndContinue()
             applyFilter()
-            binding.tvSyncStatus.text = ""
+            headerBinding.tvSyncStatus.text = ""
             channelsLoadedOnce = true
 
             val online = NetworkHelper.checkInternetReachable(this@MainActivity)
@@ -886,8 +907,8 @@ class MainActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@revealHomeFromSplash
             binding.rvChannels.postDelayed({
                 if (isFinishing || isDestroyed || offlineController.isVisible) return@postDelayed
-                val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
-                firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
+                val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(1)
+                firstCard?.requestFocus() ?: headerBinding.rvCategories.requestFocus()
             }, 80L)
             checkForAppUpdateNotification()
         }
@@ -920,8 +941,8 @@ class MainActivity : AppCompatActivity() {
         }
         binding.rvChannels.postDelayed({
             if (isFinishing || isDestroyed || offlineController.isVisible) return@postDelayed
-            val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(0)
-            firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
+            val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(1)
+            firstCard?.requestFocus() ?: headerBinding.rvCategories.requestFocus()
         }, 100L)
         if (ChannelRepository.shouldAutoRefresh(prefs)) {
             refreshPlaylistFromNetwork(forceUserFeedback = false)
@@ -982,16 +1003,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshPlaylistFromNetwork(forceUserFeedback: Boolean) {
         lifecycleScope.launch {
-            binding.pbSync.visibility = View.VISIBLE
-            binding.tvSyncStatus.text = getString(R.string.status_updating_channels)
+            headerBinding.pbSync.visibility = View.VISIBLE
+            headerBinding.tvSyncStatus.text = getString(R.string.status_updating_channels)
 
             val result = ChannelRepository.refreshFromNetwork(this@MainActivity, prefs.playlistUrl)
-            binding.pbSync.visibility = View.GONE
+            headerBinding.pbSync.visibility = View.GONE
 
             result.onSuccess { updated ->
                 allChannels = updated
-                binding.tvSubtitle.text = getString(R.string.app_subtitle_count, allChannels.size)
-                binding.tvSyncStatus.text = getString(R.string.status_updated_count, updated.size)
+                headerBinding.tvSubtitle.text = getString(R.string.app_subtitle_count, allChannels.size)
+                headerBinding.tvSyncStatus.text = getString(R.string.status_updated_count, updated.size)
                 refreshFavoritesAndContinue()
                 applyFilter()
                 syncTvLauncherRow()
@@ -1006,7 +1027,7 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                 }
             }.onFailure { err ->
-                binding.tvSyncStatus.text = getString(R.string.status_offline_list)
+                headerBinding.tvSyncStatus.text = getString(R.string.status_offline_list)
                 if (forceUserFeedback) {
                     Toast.makeText(
                         this@MainActivity,
@@ -1061,22 +1082,22 @@ class MainActivity : AppCompatActivity() {
         visibleChannels = filtered
         channelAdapter.submitList(visibleChannels, orderedFavs)
 
-        binding.tvCategoryHeading.text = if (query.isNotEmpty()) {
+        headerBinding.tvCategoryHeading.text = if (query.isNotEmpty()) {
             getString(R.string.search_heading, searchQuery)
         } else {
             getString(R.string.category_heading, currentCategory.localizedName(this))
         }
-        binding.tvChannelCount.text = "(${visibleChannels.size})"
+        headerBinding.tvChannelCount.text = "(${visibleChannels.size})"
 
         if (visibleChannels.isEmpty()) {
-            binding.tvEmptyState.visibility = View.VISIBLE
-            binding.tvEmptyState.text = if (currentCategory == ChannelCategory.FAVORITES && query.isEmpty()) {
+            headerBinding.tvEmptyState.visibility = View.VISIBLE
+            headerBinding.tvEmptyState.text = if (currentCategory == ChannelCategory.FAVORITES && query.isEmpty()) {
                 getString(R.string.no_favorites_yet)
             } else {
                 getString(R.string.no_channels_in_category)
             }
         } else {
-            binding.tvEmptyState.visibility = View.GONE
+            headerBinding.tvEmptyState.visibility = View.GONE
         }
     }
 
@@ -1103,22 +1124,22 @@ class MainActivity : AppCompatActivity() {
         val lastIdx = allChannels.indexOfFirst { it.stableKey == lastKey }
         if (lastIdx >= 0) {
             val ch = allChannels[lastIdx]
-            binding.continueBanner.visibility = View.VISIBLE
-            binding.tvContinueName.text = ch.name
-            binding.tvContinueMeta.text = "CH ${ch.number.toString().padStart(2, '0')}  •  ${ch.category.localizedName(this)}  •  ${ch.language}"
-            LogoLoader.load(ch, binding.ivContinueLogo, binding.tvContinueFallback)
-            binding.continueBanner.setOnFocusChangeListener { v, hasFocus ->
+            headerBinding.continueBanner.visibility = View.VISIBLE
+            headerBinding.tvContinueName.text = ch.name
+            headerBinding.tvContinueMeta.text = "CH ${ch.number.toString().padStart(2, '0')}  •  ${ch.category.localizedName(this)}  •  ${ch.language}"
+            LogoLoader.load(ch, headerBinding.ivContinueLogo, headerBinding.tvContinueFallback)
+            headerBinding.continueBanner.setOnFocusChangeListener { v, hasFocus ->
                 v.animate()
                     .scaleX(if (hasFocus) 1.015f else 1.0f)
                     .scaleY(if (hasFocus) 1.015f else 1.0f)
                     .setDuration(140)
                     .start()
             }
-            binding.continueBanner.setOnClickListener {
+            headerBinding.continueBanner.setOnClickListener {
                 launchPlayer(allChannels, lastIdx, ChannelCategory.ALL.localizedName(this))
             }
         } else {
-            binding.continueBanner.visibility = View.GONE
+            headerBinding.continueBanner.visibility = View.GONE
         }
     }
 
@@ -1201,7 +1222,7 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (binding.searchBarContainer.visibility == View.VISIBLE) {
+        if (headerBinding.searchBarContainer.visibility == View.VISIBLE) {
             toggleSearchBar()
             return
         }
@@ -1211,6 +1232,31 @@ class MainActivity : AppCompatActivity() {
         } else {
             lastBackPressMs = now
             Toast.makeText(this, getString(R.string.toast_back_to_exit), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Wraps the inflated home header so it scrolls smoothly with channels inside ConcatAdapter. */
+    private class SingleHeaderAdapter(
+        private val headerView: View
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+        override fun getItemCount(): Int = 1
+
+        override fun getItemViewType(position: Int): Int = HEADER_VIEW_TYPE
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            (headerView.parent as? ViewGroup)?.removeView(headerView)
+            headerView.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            return object : RecyclerView.ViewHolder(headerView) {}
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+
+        companion object {
+            const val HEADER_VIEW_TYPE = 999
         }
     }
 

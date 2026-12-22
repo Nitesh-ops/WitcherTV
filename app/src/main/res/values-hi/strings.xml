@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">विचर टीवी</string>
+    <string name="app_name">HomeTV</string>
     <string name="app_tagline">मुफ़्त और विज्ञापन-मुक्त भारतीय टीवी</string>
     <string name="app_subtitle_count">मुफ़्त बिना विज्ञापन भारतीय टीवी  •  %1$d चैनल</string>
 
@@ -43,7 +43,7 @@
     <string name="remote_hints">OK: चलाएँ   •   OK दबाए रखें / Menu: पसंदीदा   •   Ch+/Ch-: अगला/पिछला   •   0-9: चैनल #   •   Back: बाहर</string>
     <string name="no_channels_in_category">यहाँ कोई चैनल नहीं मिला।</string>
     <string name="no_favorites_yet">अभी कोई पसंदीदा चैनल नहीं है।\nपसंदीदा में जोड़ने के लिए किसी भी चैनल पर OK दबाए रखें।</string>
-    <string name="toast_back_to_exit">विचर टीवी बंद करने के लिए फिर से BACK दबाएँ</string>
+    <string name="toast_back_to_exit">HomeTV बंद करने के लिए फिर से BACK दबाएँ</string>
     <string name="toast_tuning_channel">चैनल %1$s लग रहा है...</string>
     <string name="toast_channel_not_found">चैनल %1$d नहीं मिला</string>
     <string name="toast_fav_added">★ %1$s पसंदीदा में जोड़ा गया</string>
@@ -118,25 +118,28 @@
     <string name="playing_part">  •  चल रहा है %1$s</string>
 
     <!-- Settings Dialog -->
-    <string name="settings_title">विचर टीवी सेटिंग्स</string>
+    <string name="settings_title">HomeTV सेटिंग्स</string>
+    <string name="settings_suffix">&#160;सेटिंग्स</string>
     <string name="settings_language">भाषा / Language</string>
     <string name="lang_english">English</string>
     <string name="lang_hindi">हिन्दी (Hindi)</string>
-    <string name="settings_default_quality">डिफ़ॉल्ट वीडियो क्वालिटी</string>
-    <string name="settings_auto_play">ऐप खुलते ही आखिरी देखा चैनल अपने आप चलाएँ</string>
-    <string name="settings_playlist_url">M3U प्लेलिस्ट URL (डिफ़ॉल्ट: मुफ़्त भारतीय चैनल)</string>
-    <string name="settings_update_url">ऐप अपडेट URL (APK अपडेट के लिए वैकल्पिक update.json)</string>
-    <string name="settings_update_url_hint">https://.../update.json (वैकल्पिक)</string>
+    <string name="settings_default_quality">डिफ़ॉल्ट क्वालिटी</string>
+    <string name="settings_auto_play">ऑटो-प्ले</string>
+    <string name="settings_playlist_url">M3U प्लेलिस्ट URL</string>
+    <string name="settings_playlist_url_hint">https://.../playlist.m3u</string>
+    <string name="settings_update_url">ऐप अपडेट URL</string>
+    <string name="settings_update_url_hint">https://.../update.json</string>
     <string name="btn_clear_favs">पसंदीदा हटाएँ</string>
-    <string name="btn_reset_url">डिफ़ॉल्ट URL वापस लाएँ</string>
-    <string name="btn_save_refresh">सेव और रिफ्रेश करें</string>
+    <string name="btn_reset_url">URL रीसेट</string>
+    <string name="btn_save_refresh">सेव करें</string>
     <string name="toast_favs_cleared">सभी पसंदीदा चैनल हटा दिए गए</string>
     <string name="toast_default_url_restored">डिफ़ॉल्ट भारतीय प्लेलिस्ट URL वापस आ गया</string>
     <string name="toast_invalid_url">कृपया सही http/https M3U URL डालें</string>
     <string name="default_playlist_url">https://iptv-org.github.io/iptv/countries/in.m3u</string>
 
     <!-- Update Dialog -->
-    <string name="update_title">विचर टीवी अपडेट</string>
+    <string name="update_title">HomeTV अपडेट</string>
+    <string name="update_suffix">&#160;अपडेट</string>
     <string name="update_checking">नए चैनल और ऐप अपडेट जाँचे जा रहे हैं...</string>
     <string name="update_channels_heading">चैनल और स्ट्रीम लिंक</string>
     <string name="update_fetching_channels">ताज़ा भारतीय मुफ़्त चैनल लाए जा रहे हैं...</string>
@@ -148,9 +151,9 @@
     <string name="update_channels_latest">\nआपकी चैनल सूची पहले से नवीनतम है।</string>
     <string name="update_channels_removed"> (%1$d बंद चैनल हटाए गए।)</string>
     <string name="update_channels_error">प्लेलिस्ट सर्वर से संपर्क नहीं हो सका (%1$s)।\nआपके %2$d सेव किए गए चैनल सुरक्षित हैं।</string>
-    <string name="update_app_local">इंस्टॉल वर्ज़न: विचर टीवी v%1$s (नवीनतम लोकल बिल्ड)।\nसुझाव: एक-क्लिक ऐप अपडेट के लिए सेटिंग्स में APK अपडेट URL जोड़ें।</string>
+    <string name="update_app_local">इंस्टॉल वर्ज़न: HomeTV v%1$s (नवीनतम लोकल बिल्ड)।\nसुझाव: एक-क्लिक ऐप अपडेट के लिए सेटिंग्स में APK अपडेट URL जोड़ें।</string>
     <string name="update_app_available">नया वर्ज़न v%1$s उपलब्ध है!\n%2$s</string>
-    <string name="update_app_latest">विचर टीवी v%1$s बिल्कुल नवीनतम है।</string>
+    <string name="update_app_latest">HomeTV v%1$s बिल्कुल नवीनतम है।</string>
     <string name="update_app_error">ऐप अपडेट URL की जाँच नहीं हो सकी (%1$s)।\nइंस्टॉल वर्ज़न: v%2$s।</string>
     <string name="update_ready_title">नया ऐप अपडेट तैयार है!</string>
     <string name="update_done_all_latest">सब कुछ नवीनतम है!</string>
@@ -186,7 +189,7 @@
     <string name="btn_sleep">स्लीप</string>
     <string name="btn_sleep_active">स्लीप: %1$dमि</string>
     <string name="sleep_panel_title">स्लीप टाइमर</string>
-    <string name="sleep_panel_desc">अपने आप रोकें और विचर टीवी बंद करें</string>
+    <string name="sleep_panel_desc">अपने आप रोकें और HomeTV बंद करें</string>
     <string name="sleep_off">बंद</string>
     <string name="sleep_minutes">%1$d मिनट</string>
     <string name="toast_sleep_set">स्लीप टाइमर %1$d मिनट के लिए सेट</string>
@@ -212,7 +215,7 @@
     <string name="network_restored">इंटरनेट वापस आ गया — चल रहा है...</string>
     <string name="offline_badge">कनेक्शन नहीं है</string>
     <string name="offline_title">आपका इंटरनेट काम नहीं कर रहा है</string>
-    <string name="offline_subtitle">कृपया अपना वाई-फाई या मोबाइल डेटा कनेक्शन जाँचें।\nइंटरनेट आते ही विचर टीवी अपने आप चालू हो जाएगा।</string>
+    <string name="offline_subtitle">कृपया अपना वाई-फाई या मोबाइल डेटा कनेक्शन जाँचें।\nइंटरनेट आते ही HomeTV अपने आप चालू हो जाएगा।</string>
     <string name="offline_checking">कनेक्शन जाँचा जा रहा है...</string>
     <string name="offline_still_offline">अभी भी इंटरनेट नहीं है। कृपया वाई-फाई या डेटा जाँचें।</string>
     <string name="btn_try_again">फिर कोशिश करें</string>
@@ -249,14 +252,14 @@
 
     <!-- अतिरिक्त सेटिंग्स -->
     <string name="settings_section_playback">प्लेबैक और फ़िल्टर</string>
-    <string name="settings_hide_geo">जियो-ब्लॉक्ड चैनल छिपाएँ</string>
-    <string name="settings_hide_dead">बंद / डेड चैनल छिपाएँ</string>
-    <string name="settings_auto_skip">बदलते समय बंद चैनल अपने आप छोड़ें</string>
-    <string name="settings_dial_favs">0-9 से पहले पसंदीदा #1–#10 लगाएँ</string>
-    <string name="settings_show_stats">स्ट्रीम हेल्थ / बफ़र आँकड़े दिखाएँ</string>
-    <string name="settings_pip_on_leave">होम दबाने पर पिक्चर-इन-पिक्चर (फ़ोन)</string>
-    <string name="settings_auto_boot">टीवी चालू होने पर अपने आप विचर टीवी खोलें</string>
-    <string name="settings_reset_health">बंद चैनल रिकॉर्ड साफ़ करें</string>
+    <string name="settings_hide_geo">जियो-ब्लॉक्ड छिपाएँ</string>
+    <string name="settings_hide_dead">ऑफ़लाइन छिपाएँ</string>
+    <string name="settings_auto_skip">बंद चैनल छोड़ें</string>
+    <string name="settings_dial_favs">0-9 पसंदीदा</string>
+    <string name="settings_show_stats">स्ट्रीम आँकड़े</string>
+    <string name="settings_pip_on_leave">ऑटो PiP</string>
+    <string name="settings_auto_boot">ऑटो-बूट (टीवी)</string>
+    <string name="settings_reset_health">बंद रिकॉर्ड साफ़ करें</string>
     <string name="toast_health_reset">बंद चैनल इतिहास साफ़ हो गया</string>
 
     <string name="settings_section_parental">पैरेंटल लॉक</string>
@@ -267,16 +270,17 @@
     <string name="settings_hidden_cats_title">श्रेणियाँ छिपाएँ</string>
 
     <string name="settings_section_playlists">प्लेलिस्ट और प्रोफ़ाइल</string>
-    <string name="settings_add_playlist_name">प्लेलिस्ट का नाम</string>
+    <string name="settings_add_playlist_name">नाम</string>
     <string name="settings_add_playlist_url">https://.../playlist.m3u</string>
     <string name="btn_add_playlist">+ जोड़ें</string>
     <string name="toast_playlist_added">प्लेलिस्ट जोड़ी गई और चुनी गई</string>
     <string name="toast_playlist_deleted">प्लेलिस्ट हटाई गई</string>
     <string name="toast_playlist_last">कम से कम एक प्लेलिस्ट रखें</string>
 
-    <string name="settings_epg_url">XMLTV EPG URL (वैकल्पिक अभी/आगे गाइड)</string>
-    <string name="settings_epg_url_hint">https://.../epg.xml.gz (वैकल्पिक)</string>
-    <string name="settings_health_url">प्लेलिस्ट हेल्थ JSON URL (वैकल्पिक बंद-लिंक जाँच)</string>
+    <string name="settings_epg_url">XMLTV EPG URL</string>
+    <string name="settings_epg_url_hint">https://.../epg.xml.gz</string>
+    <string name="settings_health_url">प्लेलिस्ट JSON हेल्थ URL</string>
+    <string name="settings_health_url_hint">https://.../playlist_health.json</string>
 
     <string name="settings_section_backup">बैकअप और रीस्टोर</string>
     <string name="btn_export_backup">बैकअप सेव करें</string>
@@ -304,17 +308,17 @@
     <string name="splash_loading_subtitle">लाइव भारतीय चैनल लोड हो रहे हैं...</string>
     <string name="update_toast_title">नया अपडेट उपलब्ध: v%1$s</string>
     <string name="update_toast_hint">इंस्टॉल करने के लिए अपडेट बटन खोलें</string>
-    <string name="settings_nav_sounds">नेविगेशन साउंड (रिमोट क्लिक और फ़ोकस)</string>
-    <string name="settings_live_preview">फ़ोकस चैनल कार्ड पर लाइव म्यूट प्रीव्यू</string>
+    <string name="settings_nav_sounds">नेविगेशन साउंड</string>
+    <string name="settings_live_preview">लाइव प्रीव्यू</string>
 
     <!-- केवल टीवी के लिए डिफ़ॉल्ट होम लॉन्चर -->
-    <string name="settings_section_tv_launcher">टीवी होम लॉन्चर (केवल टीवी)</string>
-    <string name="settings_default_launcher">विचर टीवी को डिफ़ॉल्ट टीवी होम लॉन्चर बनाएँ</string>
+    <string name="settings_section_tv_launcher">टीवी होम लॉन्चर</string>
+    <string name="settings_default_launcher">डिफ़ॉल्ट होम लॉन्चर</string>
     <string name="btn_open_home_picker">होम ऐप चुनें</string>
     <string name="btn_open_tv_settings">टीवी सेटिंग्स खोलें</string>
     <string name="btn_other_tv_apps">अन्य टीवी ऐप्स</string>
     <string name="tv_launcher_choose_title">डिफ़ॉल्ट टीवी होम चुनें</string>
-    <string name="tv_launcher_enabled">टीवी लॉन्चर मोड चालू — होम के लिए विचर टीवी चुनें</string>
+    <string name="tv_launcher_enabled">टीवी लॉन्चर मोड चालू — होम के लिए HomeTV चुनें</string>
     <string name="tv_launcher_disabled">टीवी लॉन्चर मोड बंद — डिफ़ॉल्ट टीवी होम वापस आ गया</string>
     <string name="tv_launcher_status_default">सक्रिय (डिफ़ॉल्ट)</string>
     <string name="tv_settings_unavailable">इस डिवाइस पर टीवी सेटिंग्स नहीं खुल सकीं</string>
@@ -333,18 +337,19 @@
     <string name="toast_locked_back_hint">स्क्रीन लॉक है — अनलॉक पर टैप करें</string>
 
     <!-- ऑटोमैटिक स्ट्रीम हेल्थ चेकर -->
-    <string name="settings_auto_health">ऑटो स्ट्रीम हेल्थ चेकर (डेड URL खोजें और छिपाएँ)</string>
-    <string name="settings_check_streams_now">अभी स्ट्रीम स्कैन करें</string>
-    <string name="settings_checking_streams">स्कैन हो रहा है...</string>
-    <string name="health_status_none">अभी स्कैन नहीं हुआ — बैकग्राउंड में अपने आप चलेगा</string>
-    <string name="health_status_checking">स्ट्रीम जाँची जा रही हैं: %1$d/%2$d (%3$d डेड)...</string>
-    <string name="health_status_summary">आखिरी स्कैन: %1$d डेड URL मिले (%2$d चालू)</string>
-    <string name="health_status_summary_hidden">आखिरी स्कैन: %1$d डेड URL छिपे हैं (%2$d चालू)</string>
-    <string name="health_status_offline">ऑफ़लाइन — स्कैन के लिए इंटरनेट कनेक्ट करें</string>
+    <string name="settings_auto_health">ऑटो हेल्थ चेक</string>
+    <string name="settings_check_streams_now">स्कैन</string>
+    <string name="settings_checking_streams">स्कैन…</string>
+    <string name="health_status_none">स्कैन बाकी</string>
+    <string name="health_status_checking">स्कैन %1$d/%2$d (%3$d डेड)…</string>
+    <string name="health_status_summary">%1$d डेड  •  %2$d चालू</string>
+    <string name="health_status_summary_hidden">%1$d छिपे  •  %2$d चालू</string>
+    <string name="health_status_offline">ऑफ़लाइन</string>
     <string name="toast_hide_dead_on">बंद/डेड चैनल अब छिप जाएँगे</string>
     <string name="toast_hide_dead_off">सभी चैनल दिखाए जा रहे हैं</string>
     <string name="toast_health_scan_started">बैकग्राउंड में स्ट्रीम हेल्थ जाँची जा रही है...</string>
     <string name="toast_health_scan_done">हेल्थ चेक पूरा: %1$d डेड स्ट्रीम मिलीं</string>
     <string name="toast_health_scan_done_hidden">हेल्थ चेक पूरा: %1$d डेड चैनल छिपा दिए गए</string>
     <string name="toast_health_scan_failed">स्कैन नहीं हो सका (इंटरनेट जाँचें)</string>
+    <string name="settings_copyright">© 2026 Nitesh  •  HomeTV</string>
 </resources>

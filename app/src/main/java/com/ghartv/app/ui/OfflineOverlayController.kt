@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.ghartv.app.R
+import com.ghartv.app.util.BrandText
 import com.ghartv.app.util.NetworkHelper
 import kotlinx.coroutines.launch
 
@@ -33,6 +34,7 @@ class OfflineOverlayController(
     private val btnSettings: View = root.findViewById(R.id.btnOfflineSettings)
     private val ivWifi: ImageView = root.findViewById(R.id.ivOfflineWifiIcon)
     private val tvSettingsLabel: TextView = root.findViewById(R.id.tvOfflineSettingsLabel)
+    private val tvOfflineBrand: TextView? = root.findViewById(R.id.tvOfflineBrand)
 
     private var glowAnimator: ObjectAnimator? = null
     private var checking = false
@@ -41,6 +43,7 @@ class OfflineOverlayController(
         get() = root.visibility == View.VISIBLE
 
     init {
+        tvOfflineBrand?.let { BrandText.apply(it) }
         btnRetry.setOnClickListener { triggerManualRetry() }
         btnSettings.setOnClickListener { openWifiSettings() }
 

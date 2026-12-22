@@ -154,7 +154,7 @@ object HealthRepository {
                 val request = Request.Builder()
                     .url("${healthUrl}${sep}t=${System.currentTimeMillis()}")
                     .header("Cache-Control", "no-cache")
-                    .header("User-Agent", "WitcherTV/1.3 (Android)")
+                    .header("User-Agent", "HomeTV/1.3 (Android)")
                     .build()
 
                 remoteClient.newCall(request).execute().use { resp ->

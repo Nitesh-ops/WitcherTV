@@ -6,12 +6,12 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Exports and imports WitcherTV settings, favorites order, playlists, hidden categories,
+ * Exports and imports HomeTV settings, favorites order, playlists, hidden categories,
  * PIN, and URLs as portable JSON (via Storage Access Framework or local app backup file).
  */
 object BackupManager {
 
-    const val BACKUP_FILENAME = "witchertv_backup.json"
+    const val BACKUP_FILENAME = "hometv_backup.json"
 
     fun localFallbackFile(context: Context): File {
         val base = context.getExternalFilesDir(null) ?: context.filesDir

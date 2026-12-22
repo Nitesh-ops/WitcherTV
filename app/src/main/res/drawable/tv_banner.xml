@@ -18,9 +18,11 @@
     <path
         android:fillColor="#FB7185"
         android:pathData="M220,174h100v6h-100z" />
+    <!-- Ambient crimson halo behind TV emblem -->
     <path
         android:fillColor="#2B111B"
         android:pathData="M90,32a58,58 0 1,0 0,116a58,58 0 1,0 0,-116z" />
+    <!-- Antennas -->
     <path
         android:pathData="M72,53L60,37"
         android:strokeWidth="4"
@@ -37,6 +39,7 @@
     <path
         android:fillColor="#FF3B5C"
         android:pathData="M120,34a3.5,3.5 0 1,0 0,7a3.5,3.5 0 1,0 0,-7z" />
+    <!-- Outer cinema crimson TV bezel -->
     <path
         android:fillColor="#E11D48"
         android:pathData="M48,54h84c7.7,0 14,6.3 14,14v44c0,7.7 -6.3,14 -14,14H48c-7.7,0 -14,-6.3 -14,-14V68c0,-7.7 6.3,-14 14,-14z" />
@@ -46,19 +49,26 @@
     <path
         android:fillColor="#1A151B"
         android:pathData="M50,61h54L60,119H50c-4.4,0 -8,-3.6 -8,-8V69c0,-4.4 3.6,-8 8,-8z" />
-    <path
-        android:fillColor="#26121A"
-        android:pathData="M90,71a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z" />
-    <path
-        android:pathData="M90,71a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z"
-        android:strokeWidth="2.5"
-        android:strokeColor="#FF3B5C" />
+    <!-- Bold HomeTV "H" monogram inside screen -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M84,80L102,90L84,100z" />
+        android:pathData="M67,70h8.5c2,0 3.5,1.5 3.5,3.5v33c0,2 -1.5,3.5 -3.5,3.5H67c-2,0 -3.5,-1.5 -3.5,-3.5v-33c0,-2 1.5,-3.5 3.5,-3.5z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M104.5,70H113c2,0 3.5,1.5 3.5,3.5v33c0,2 -1.5,3.5 -3.5,3.5h-8.5c-2,0 -3.5,-1.5 -3.5,-3.5v-33c0,-2 1.5,-3.5 3.5,-3.5z" />
+    <path
+        android:fillColor="#FF3B5C"
+        android:pathData="M76,84.5h28v11H76z" />
+    <path
+        android:fillColor="#FF8FA3"
+        android:pathData="M76,84.5h28v3H76z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M86.5,86.5L94.5,90L86.5,93.5z" />
     <path
         android:fillColor="#FF3B5C"
         android:pathData="M126,70a3.5,3.5 0 1,0 0,7a3.5,3.5 0 1,0 0,-7z" />
+    <!-- Soundbar pedestal -->
     <path
         android:fillColor="#E11D48"
         android:pathData="M80,126h20v5h-20z" />
@@ -68,17 +78,28 @@
     <path
         android:fillColor="#FF3B5C"
         android:pathData="M78,134h24v2.5h-24z" />
-    <!-- Right side sleek brand accent bars -->
+    <!-- Right side crisp geometric "HOME" + "TV" accent lockup -->
+    <!-- Stylized crimson H tile -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M178,60h42c6.6,0 12,5.4 12,12v36c0,6.6 -5.4,12 -12,12h-42c-6.6,0 -12,-5.4 -12,-12V72c0,-6.6 5.4,-12 12,-12z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M172,64h112v14c0,3.3 -2.7,6 -6,6H178c-3.3,0 -6,-2.7 -6,-6V64z" />
+        android:pathData="M184,72h7v36h-7z" />
     <path
-        android:fillColor="#A1A1AA"
-        android:pathData="M172,93h78v8c0,2.2 -1.8,4 -4,4H176c-2.2,0 -4,-1.8 -4,-4V93z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M207,72h7v36h-7z" />
+    <path
+        android:fillColor="#FFE4E9"
+        android:pathData="M189,86h20v8h-20z" />
+    <!-- Clean white wordmark accent bars representing "omeTV" -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M244,74h56v12c0,2.8 -2.2,5 -5,5h-46c-2.8,0 -5,-2.2 -5,-5V74z" />
+    <path
+        android:fillColor="#FFD1DA"
+        android:pathData="M244,98h38v11c0,2.2 -1.8,4 -4,4h-30c-2.2,0 -4,-1.8 -4,-4V98z" />
     <path
         android:fillColor="#FF3B5C"
-        android:pathData="M172,115h46v14c0,3.3 -2.7,6 -6,6H178c-3.3,0 -6,-2.7 -6,-6V115z" />
-    <path
-        android:fillColor="#27272A"
-        android:pathData="M226,115h46v14c0,3.3 -2.7,6 -6,6H232c-3.3,0 -6,-2.7 -6,-6V115z" />
+        android:pathData="M288,98h12v11c0,2.2 -1.8,4 -4,4h-4c-2.2,0 -4,-1.8 -4,-4V98z" />
 </vector>

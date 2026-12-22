@@ -14,7 +14,7 @@ import com.ghartv.app.cast.CastManager
  * TV-only Default Home Launcher manager.
  *
  * Uses a disabled-by-default <activity-alias> (".TvHomeAlias") targeting MainActivity
- * with CATEGORY_HOME + CATEGORY_DEFAULT, so Android PHONES never treat WitcherTV as a launcher.
+ * with CATEGORY_HOME + CATEGORY_DEFAULT, so Android PHONES never treat HomeTV as a launcher.
  */
 object TvLauncherHelper {
 

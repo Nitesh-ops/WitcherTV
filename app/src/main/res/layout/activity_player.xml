@@ -295,7 +295,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Subtle WitcherTV Footer -->
+                <!-- Subtle HomeTV Footer -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -311,6 +311,7 @@
                         android:src="@drawable/ic_app_logo" />
 
                     <TextView
+                        android:id="@+id/tvCastFooterBrand"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="7dp"

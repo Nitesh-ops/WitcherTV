@@ -1,4 +1,4 @@
-name: WitcherTV
+name: HomeTV
 options:
   bundleIdPrefix: com.ghartv
   deploymentTarget:
@@ -18,12 +18,12 @@ settings:
     SUPPORTS_MACCATALYST: NO
 
 targets:
-  WitcherTV:
+  HomeTV:
     type: application
     platform: iOS
     deploymentTarget: "16.0"
     sources:
-      - path: WitcherTV
+      - path: HomeTV
         excludes:
           - Info.plist
       - path: ../app/src/main/res/raw/default_channels.m3u
@@ -31,8 +31,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ghartv.app
-        PRODUCT_NAME: WitcherTV
-        INFOPLIST_FILE: WitcherTV/Info.plist
+        PRODUCT_NAME: HomeTV
+        INFOPLIST_FILE: HomeTV/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_BITCODE: NO

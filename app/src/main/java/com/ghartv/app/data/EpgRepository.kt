@@ -65,7 +65,7 @@ object EpgRepository {
         runCatching {
             val request = Request.Builder()
                 .url(epgUrl)
-                .header("User-Agent", "WitcherTV/1.1 (Android TV)")
+                .header("User-Agent", "HomeTV/1.3 (Android TV)")
                 .build()
 
             val wantedIds = knownChannelIds.map { it.lowercase(Locale.ROOT) }.filter { it.isNotBlank() }.toSet()

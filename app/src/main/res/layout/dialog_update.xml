@@ -18,11 +18,12 @@
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/tvUpdateTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/update_title"
-                android:textColor="@color/accent_focus"
+                android:textColor="@color/text_primary"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 

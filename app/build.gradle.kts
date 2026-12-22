@@ -20,8 +20,8 @@ android {
         applicationId = "com.ghartv.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.3.5"
+        versionCode = 12
+        versionName = "1.3.6"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -60,7 +60,7 @@ android {
         outputs.all {
             if (buildType.name == "release") {
                 val impl = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
-                impl?.outputFileName = "WitcherTV.apk"
+                impl?.outputFileName = "HomeTV.apk"
             }
         }
     }

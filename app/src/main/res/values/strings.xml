@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WitcherTV</string>
+    <string name="app_name">HomeTV</string>
     <string name="app_tagline">Free Ad-Free Indian TV</string>
     <string name="app_subtitle_count">Free Ad-Free Indian TV  •  %1$d channels</string>
 
@@ -43,7 +43,7 @@
     <string name="remote_hints">OK: Play   •   Hold OK / Menu: Favorite   •   Ch+/Ch-: Next/Prev   •   0-9: Channel #   •   Back: Exit</string>
     <string name="no_channels_in_category">No channels found here.</string>
     <string name="no_favorites_yet">No favorite channels yet.\nPress and hold OK on any channel to add it to Favorites.</string>
-    <string name="toast_back_to_exit">Press BACK again to exit WitcherTV</string>
+    <string name="toast_back_to_exit">Press BACK again to exit HomeTV</string>
     <string name="toast_tuning_channel">Tuning CH %1$s...</string>
     <string name="toast_channel_not_found">Channel %1$d not found</string>
     <string name="toast_fav_added">★ Added %1$s to Favorites</string>
@@ -118,25 +118,28 @@
     <string name="playing_part">  •  Playing %1$s</string>
 
     <!-- Settings Dialog -->
-    <string name="settings_title">WitcherTV Settings</string>
+    <string name="settings_title">HomeTV Settings</string>
+    <string name="settings_suffix">&#160;Settings</string>
     <string name="settings_language">Language / भाषा</string>
     <string name="lang_english">English</string>
     <string name="lang_hindi">हिन्दी (Hindi)</string>
-    <string name="settings_default_quality">Default Video Quality</string>
-    <string name="settings_auto_play">Auto-play last watched channel on app launch</string>
-    <string name="settings_playlist_url">M3U Playlist URL (default: free-to-air India)</string>
-    <string name="settings_update_url">App Update URL (optional update.json for APK updates)</string>
-    <string name="settings_update_url_hint">https://.../update.json (optional)</string>
+    <string name="settings_default_quality">Default Quality</string>
+    <string name="settings_auto_play">Auto-play</string>
+    <string name="settings_playlist_url">M3U Playlist URL</string>
+    <string name="settings_playlist_url_hint">https://.../playlist.m3u</string>
+    <string name="settings_update_url">App Update URL</string>
+    <string name="settings_update_url_hint">https://.../update.json</string>
     <string name="btn_clear_favs">Clear Favorites</string>
-    <string name="btn_reset_url">Reset Default URL</string>
-    <string name="btn_save_refresh">Save &amp; Refresh</string>
+    <string name="btn_reset_url">Reset URLs</string>
+    <string name="btn_save_refresh">Save</string>
     <string name="toast_favs_cleared">Favorites cleared</string>
     <string name="toast_default_url_restored">Default Indian FTA URL restored</string>
     <string name="toast_invalid_url">Please enter a valid http/https M3U URL</string>
     <string name="default_playlist_url">https://iptv-org.github.io/iptv/countries/in.m3u</string>
 
     <!-- Update Dialog -->
-    <string name="update_title">WitcherTV Updates</string>
+    <string name="update_title">HomeTV Updates</string>
+    <string name="update_suffix">&#160;Updates</string>
     <string name="update_checking">Checking latest channels &amp; app updates...</string>
     <string name="update_channels_heading">CHANNELS &amp; STREAM LINKS</string>
     <string name="update_fetching_channels">Fetching latest Indian free-to-air channels...</string>
@@ -148,9 +151,9 @@
     <string name="update_channels_latest">\nYour channel list is already the latest.</string>
     <string name="update_channels_removed"> (%1$d offline removed.)</string>
     <string name="update_channels_error">Could not reach playlist server (%1$s).\nKeeping your %2$d cached channels.</string>
-    <string name="update_app_local">Installed: WitcherTV v%1$s (Latest local build).\nTip: You can add an APK update URL in Settings for one-click app updates.</string>
+    <string name="update_app_local">Installed: HomeTV v%1$s (Latest local build).\nTip: You can add an APK update URL in Settings for one-click app updates.</string>
     <string name="update_app_available">New version v%1$s available!\n%2$s</string>
-    <string name="update_app_latest">WitcherTV v%1$s is up to date.</string>
+    <string name="update_app_latest">HomeTV v%1$s is up to date.</string>
     <string name="update_app_error">Could not check app update URL (%1$s).\nInstalled: v%2$s.</string>
     <string name="update_ready_title">New app update is ready!</string>
     <string name="update_done_all_latest">Everything is up to date!</string>
@@ -186,7 +189,7 @@
     <string name="btn_sleep">Sleep</string>
     <string name="btn_sleep_active">Sleep: %1$dm</string>
     <string name="sleep_panel_title">Sleep Timer</string>
-    <string name="sleep_panel_desc">Automatically pause &amp; exit WitcherTV</string>
+    <string name="sleep_panel_desc">Automatically pause &amp; exit HomeTV</string>
     <string name="sleep_off">Off</string>
     <string name="sleep_minutes">%1$d min</string>
     <string name="toast_sleep_set">Sleep timer set for %1$d minutes</string>
@@ -212,7 +215,7 @@
     <string name="network_restored">Back online — resuming stream...</string>
     <string name="offline_badge">NO CONNECTION</string>
     <string name="offline_title">Your internet is not working</string>
-    <string name="offline_subtitle">Please check your Wi-Fi or mobile data connection.\nWitcherTV will resume automatically once you are back online.</string>
+    <string name="offline_subtitle">Please check your Wi-Fi or mobile data connection.\nHomeTV will resume automatically once you are back online.</string>
     <string name="offline_checking">Checking connection...</string>
     <string name="offline_still_offline">Still offline. Please check your Wi-Fi or mobile data.</string>
     <string name="btn_try_again">Try Again</string>
@@ -249,14 +252,14 @@
 
     <!-- Extended Settings Sections -->
     <string name="settings_section_playback">Playback &amp; Filters</string>
-    <string name="settings_hide_geo">Hide Geo-blocked channels</string>
-    <string name="settings_hide_dead">Hide offline / dead channels</string>
-    <string name="settings_auto_skip">Auto-skip offline channel when zapping</string>
-    <string name="settings_dial_favs">0-9 dials Favorites #1–#10 first</string>
-    <string name="settings_show_stats">Show stream health / buffer stats overlay</string>
-    <string name="settings_pip_on_leave">Auto Picture-in-Picture on Home press (phone)</string>
-    <string name="settings_auto_boot">Auto-launch WitcherTV when TV turns on</string>
-    <string name="settings_reset_health">Reset Failed Channel Stats</string>
+    <string name="settings_hide_geo">Hide geo-blocked</string>
+    <string name="settings_hide_dead">Hide offline</string>
+    <string name="settings_auto_skip">Auto-skip offline</string>
+    <string name="settings_dial_favs">0-9 dials Favorites</string>
+    <string name="settings_show_stats">Stream stats</string>
+    <string name="settings_pip_on_leave">Auto PiP</string>
+    <string name="settings_auto_boot">Auto-boot (TV)</string>
+    <string name="settings_reset_health">Reset Failed Stats</string>
     <string name="toast_health_reset">Failed channel history cleared</string>
 
     <string name="settings_section_parental">Parental Lock</string>
@@ -267,16 +270,17 @@
     <string name="settings_hidden_cats_title">Hide Categories</string>
 
     <string name="settings_section_playlists">Playlists &amp; Profiles</string>
-    <string name="settings_add_playlist_name">Playlist name</string>
+    <string name="settings_add_playlist_name">Name</string>
     <string name="settings_add_playlist_url">https://.../playlist.m3u</string>
     <string name="btn_add_playlist">+ Add</string>
     <string name="toast_playlist_added">Playlist added &amp; selected</string>
     <string name="toast_playlist_deleted">Playlist removed</string>
     <string name="toast_playlist_last">Keep at least one playlist</string>
 
-    <string name="settings_epg_url">XMLTV EPG URL (optional Now &amp; Next guide)</string>
-    <string name="settings_epg_url_hint">https://.../epg.xml.gz (optional)</string>
-    <string name="settings_health_url">Playlist Health JSON URL (optional dead-link check)</string>
+    <string name="settings_epg_url">XMLTV EPG URL</string>
+    <string name="settings_epg_url_hint">https://.../epg.xml.gz</string>
+    <string name="settings_health_url">Playlist JSON Health URL</string>
+    <string name="settings_health_url_hint">https://.../playlist_health.json</string>
 
     <string name="settings_section_backup">Backup &amp; Restore</string>
     <string name="btn_export_backup">Export Backup</string>
@@ -304,17 +308,17 @@
     <string name="splash_loading_subtitle">Loading live Indian channels...</string>
     <string name="update_toast_title">Update Available: v%1$s</string>
     <string name="update_toast_hint">Open Update to download &amp; install</string>
-    <string name="settings_nav_sounds">Navigation sounds (remote click &amp; focus)</string>
-    <string name="settings_live_preview">Live muted preview on focused channel card</string>
+    <string name="settings_nav_sounds">Nav sounds</string>
+    <string name="settings_live_preview">Live preview</string>
 
     <!-- TV-Only Default Home Launcher -->
-    <string name="settings_section_tv_launcher">TV Home Launcher (TV Only)</string>
-    <string name="settings_default_launcher">Use WitcherTV as default TV Home launcher</string>
+    <string name="settings_section_tv_launcher">TV Home Launcher</string>
+    <string name="settings_default_launcher">Default Home launcher</string>
     <string name="btn_open_home_picker">Choose Home App</string>
     <string name="btn_open_tv_settings">Open TV Settings</string>
     <string name="btn_other_tv_apps">Other TV Apps</string>
     <string name="tv_launcher_choose_title">Select Default TV Home</string>
-    <string name="tv_launcher_enabled">TV launcher mode enabled — select WitcherTV as Home</string>
+    <string name="tv_launcher_enabled">TV launcher mode enabled — select HomeTV as Home</string>
     <string name="tv_launcher_disabled">TV launcher mode disabled — stock launcher restored</string>
     <string name="tv_launcher_status_default">ACTIVE (DEFAULT)</string>
     <string name="tv_settings_unavailable">Could not open TV Settings on this device</string>
@@ -333,18 +337,19 @@
     <string name="toast_locked_back_hint">Screen is locked — tap Unlock (or press Back again)</string>
 
     <!-- Automatic Stream Health Checker -->
-    <string name="settings_auto_health">Auto stream health check (find &amp; hide dead URLs)</string>
-    <string name="settings_check_streams_now">Scan Streams Now</string>
-    <string name="settings_checking_streams">Scanning...</string>
-    <string name="health_status_none">No scan yet — auto-check runs in background</string>
-    <string name="health_status_checking">Checking streams: %1$d/%2$d (%3$d dead)...</string>
-    <string name="health_status_summary">Last scan: %1$d dead URLs found (%2$d alive)</string>
-    <string name="health_status_summary_hidden">Last scan: %1$d dead URLs hidden (%2$d alive)</string>
-    <string name="health_status_offline">Offline — connect to internet to scan streams</string>
+    <string name="settings_auto_health">Auto health check</string>
+    <string name="settings_check_streams_now">Scan</string>
+    <string name="settings_checking_streams">Scanning…</string>
+    <string name="health_status_none">No scan yet</string>
+    <string name="health_status_checking">Scanning %1$d/%2$d (%3$d dead)…</string>
+    <string name="health_status_summary">%1$d dead  •  %2$d alive</string>
+    <string name="health_status_summary_hidden">%1$d hidden  •  %2$d alive</string>
+    <string name="health_status_offline">Offline</string>
     <string name="toast_hide_dead_on">Offline/dead channels will be hidden</string>
     <string name="toast_hide_dead_off">Showing all channels including offline</string>
     <string name="toast_health_scan_started">Checking stream health in background...</string>
     <string name="toast_health_scan_done">Health check done: %1$d dead stream(s) found</string>
     <string name="toast_health_scan_done_hidden">Health check done: %1$d dead channel(s) hidden</string>
     <string name="toast_health_scan_failed">Could not scan streams (check internet)</string>
+    <string name="settings_copyright">© 2026 Nitesh  •  HomeTV</string>
 </resources>

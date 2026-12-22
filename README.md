@@ -1,4 +1,4 @@
-# WitcherTV (`विचर टीवी`)
+# HomeTV
 
 Ad-free, zero-tracker, parent-friendly live Indian TV app built in native **Kotlin + Media3 ExoPlayer** for **Xiaomi Mi TV 4A** (1 GB RAM, Android TV) and **Android phones/tablets** (portrait & landscape, single universal APK).
 
@@ -31,7 +31,7 @@ Ad-free, zero-tracker, parent-friendly live Indian TV app built in native **Kotl
 ## Key Project Structure
 ```
 C:\Nitesh- Data\MI TV App\
-├── WitcherTV.apk                         # Latest signed release APK (git-ignored)
+├── HomeTV.apk                            # Latest signed release APK (git-ignored)
 ├── update.json                           # Live OTA manifest checked by the app
 ├── update_info_sample.json               # Template reference
 ├── launch_tv_emulator.bat                # Double-click to launch Android TV emulator
@@ -98,31 +98,31 @@ C:\Nitesh- Data\MI TV App\
    *(Must use the **same** `keystore/witchertv-release.jks` + `keystore.properties` so users upgrade in place without losing Favorites/Settings.)*
 3. **Copy APK to repo root**:
    ```powershell
-   Copy-Item "app\build\outputs\apk\release\WitcherTV.apk" "WitcherTV.apk" -Force
+   Copy-Item "app\build\outputs\apk\release\HomeTV.apk" "HomeTV.apk" -Force
    ```
-4. **Update `update.json`** with matching `versionCode`, `versionName`, `apkUrl` (`.../releases/download/vX.Y.Z/WitcherTV.apk`), and `changelog`.
+4. **Update `update.json`** with matching `versionCode`, `versionName`, `apkUrl` (`.../releases/download/vX.Y.Z/HomeTV.apk`), and `changelog`.
 5. **Commit, push, and create GitHub Release**:
    ```powershell
    git add -A
    git commit -m "Release vX.Y.Z: <summary>"
    git push origin main
-   gh release create vX.Y.Z "WitcherTV.apk" --title "WitcherTV vX.Y.Z" --notes "<changelog>"
+   gh release create vX.Y.Z "HomeTV.apk" --title "HomeTV vX.Y.Z" --notes "<changelog>"
    ```
 6. Users on `v1.0.2+` tap **Update → Download & Install Update** inside the app to upgrade in one click.
 
 ---
 
 ## Installing on Devices
-- **Mi TV 4A (USB)**: Copy `WitcherTV.apk` to USB → TV File Manager → install.
+- **Mi TV 4A (USB)**: Copy `HomeTV.apk` to USB → TV File Manager → install.
 - **Mi TV 4A (Wi-Fi)**: Enable Developer Options + ADB Debugging → double-click `install_on_mitv.bat` → enter TV IP.
-- **Android Phone / TV Downloader**: Open https://github.com/Nitesh-ops/WitcherTV/releases/latest → download & install `WitcherTV.apk`.
+- **Android Phone / TV Downloader**: Open https://github.com/Nitesh-ops/WitcherTV/releases/latest → download & install `HomeTV.apk`.
 - **Play Protect note**: Normal for self-signed sideloaded APKs outside Play Store — tap **More details → Install anyway**. (Can be permanently removed via Google's free Play Protect appeal form or publishing on Google Play.)
 
 ---
 
 ## Known Limitations & Important History
 - **Paid / DRM channels** (Star Sports 1/2/3/Select HD, Sony Ten, Sports18, Colors, Zee Cinema) are not freely available as legal streams. Free-to-air sports included: `DD Sports`, `DD Sports HD`, `Star Sports Khel`, `Kabaddi 24x7`, `Pickleball Now`. Users can add any authorized M3U URL in **Settings**.
-- **Public IPTV links**: Some third-party `iptv-org` links occasionally go offline (404/timeout); `WitcherTV` auto-retries once, tries sibling HD/SD backups, and shows a calm error box with `Retry` / `Next Channel`.
+- **Public IPTV links**: Some third-party `iptv-org` links occasionally go offline (404/timeout); `HomeTV` auto-retries once, tries sibling HD/SD backups, and shows a calm error box with `Retry` / `Next Channel`.
 - **Chromecast header limitation**: Google's Default Media Receiver does not forward custom `User-Agent`/`Referer` headers from M3U entries. Most public HTTPS `.m3u8` channels cast directly; any stream that requires custom headers shows a toast error so you can switch to the next channel.
 - **Key fixes already applied**:
   - `v1.0.0`: Infinite 404 retry loop fixed (`resetRetry`), retry race condition on channel zap fixed, Devanagari regex `\b` bug fixed in `VoiceQueryMatcher`, coroutine leaks fixed in `UpdateDialog` & `UpdateManager`, `VoiceSearchDialog` lifecycle guards & `cancel()` before `destroy()`, RecyclerView `post{}` fix in `CategoryAdapter`, single-item favorite notify in `ChannelAdapter`, golden star tint bug, hardware mute icon sync, language-switch auto-play guard, shared `OkHttpClient`, `UseAppTint` lint fixes (0 errors).

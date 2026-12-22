@@ -98,7 +98,7 @@ object UpdateManager {
                 val request = Request.Builder()
                     .url(freshUrl)
                     .header("Cache-Control", "no-cache")
-                    .header("User-Agent", "WitcherTV/${BuildConfig.VERSION_NAME} (Android TV)")
+                    .header("User-Agent", "HomeTV/${BuildConfig.VERSION_NAME} (Android TV)")
                     .build()
 
                 client.newCall(request).execute().use { resp ->
@@ -134,7 +134,7 @@ object UpdateManager {
     ): Result<File> = withContext(Dispatchers.IO) {
         try {
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val apkFile = File(updatesDir, "WitcherTV-update.apk")
+            val apkFile = File(updatesDir, "HomeTV-update.apk")
             if (apkFile.exists()) apkFile.delete()
 
             val request = Request.Builder().url(apkUrl).build()

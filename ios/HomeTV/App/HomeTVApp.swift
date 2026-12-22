@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 
 @main
-struct WitcherTVApp: App {
+struct HomeTVApp: App {
     @StateObject private var prefs = PrefsManager()
     @StateObject private var repository = ChannelRepository()
 

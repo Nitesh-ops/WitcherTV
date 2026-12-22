@@ -1,4 +1,4 @@
-"app_name" = "विचर टीवी";
+"app_name" = "HomeTV";
 "app_tagline" = "मुफ़्त और विज्ञापन-मुक्त भारतीय टीवी";
 "app_subtitle_count" = "मुफ़्त बिना विज्ञापन भारतीय टीवी  •  %d चैनल";
 
@@ -93,7 +93,7 @@
 "quality_now_playing" = "अभी चल रहा है: %@  (मोड: %@)";
 "quality_mode_only" = "मोड: %@";
 
-"settings_title" = "विचर टीवी सेटिंग्स";
+"settings_title" = "HomeTV सेटिंग्स";
 "settings_language" = "भाषा / Language";
 "lang_english" = "English";
 "lang_hindi" = "हिन्दी (Hindi)";
@@ -108,7 +108,7 @@
 "toast_default_url_restored" = "डिफ़ॉल्ट भारतीय प्लेलिस्ट URL वापस आ गया";
 "toast_invalid_url" = "कृपया सही http/https M3U URL डालें";
 
-"update_title" = "विचर टीवी अपडेट";
+"update_title" = "HomeTV अपडेट";
 "update_checking" = "नए चैनल जाँचे जा रहे हैं...";
 "update_channels_heading" = "चैनल और स्ट्रीम लिंक";
 "update_fetching_channels" = "ताज़ा भारतीय मुफ़्त चैनल लाए जा रहे हैं...";
@@ -119,7 +119,7 @@
 "update_channels_latest" = "\nआपकी चैनल सूची पहले से नवीनतम है।";
 "update_channels_removed" = " (%d बंद चैनल हटाए गए।)";
 "update_channels_error" = "प्लेलिस्ट सर्वर से संपर्क नहीं हो सका (%@)।\nआपके %d सेव किए गए चैनल सुरक्षित हैं।";
-"update_app_ios_info" = "इंस्टॉल वर्ज़न: विचर टीवी iOS v%@\niOS पर ऐप अपडेट TestFlight, App Store, या GitHub से नया IPA इंस्टॉल करके मिलते हैं।";
+"update_app_ios_info" = "इंस्टॉल वर्ज़न: HomeTV iOS v%@\niOS पर ऐप अपडेट TestFlight, App Store, या GitHub से नया IPA इंस्टॉल करके मिलते हैं।";
 "update_done_finished" = "अपडेट जाँच पूरी हुई";
 "btn_clear_logos" = "लोगो कैश साफ़ करें";
 "btn_check_again" = "फिर जाँचें";

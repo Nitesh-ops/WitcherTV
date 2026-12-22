@@ -7,7 +7,7 @@ import com.ghartv.app.data.PrefsManager
 import com.ghartv.app.ui.MainActivity
 
 /**
- * Optionally launches WitcherTV automatically when the TV boots up.
+ * Optionally launches HomeTV automatically when the TV boots up.
  * Controlled by Settings -> Auto-launch on TV boot.
  */
 class BootReceiver : BroadcastReceiver() {

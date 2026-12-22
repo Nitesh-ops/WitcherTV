@@ -28,8 +28,8 @@ jobs:
         working-directory: ios
         run: |
           xcodebuild \
-            -project WitcherTV.xcodeproj \
-            -scheme WitcherTV \
+            -project HomeTV.xcodeproj \
+            -scheme HomeTV \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
@@ -38,17 +38,17 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             clean build
 
-      - name: Package WitcherTV.ipa
+      - name: Package HomeTV.ipa
         working-directory: ios
         run: |
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/WitcherTV.app Payload/
-          zip -qr WitcherTV.ipa Payload
-          ls -lh WitcherTV.ipa
+          cp -r build/Build/Products/Release-iphoneos/HomeTV.app Payload/
+          zip -qr HomeTV.ipa Payload
+          ls -lh HomeTV.ipa
 
-      - name: Upload WitcherTV.ipa artifact
+      - name: Upload HomeTV.ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WitcherTV-iOS-IPA
-          path: ios/WitcherTV.ipa
+          name: HomeTV-iOS-IPA
+          path: ios/HomeTV.ipa
           retention-days: 30

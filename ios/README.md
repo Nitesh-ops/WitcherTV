@@ -1,6 +1,6 @@
-# WitcherTV for iOS (SwiftUI)
+# HomeTV for iOS (SwiftUI)
 
-Native **SwiftUI + AVPlayer + SFSpeechRecognizer** port of WitcherTV for iPhone & iPad (iOS 16+), keeping the existing Android / Mi TV 4A app completely untouched.
+Native **SwiftUI + AVPlayer + SFSpeechRecognizer** port of HomeTV for iPhone & iPad (iOS 16+), keeping the existing Android / Mi TV 4A app completely untouched.
 
 ## What's Included
 - **822+ Free-to-Air Indian Channels** — Reuses `../app/src/main/res/raw/default_channels.m3u` directly as the single offline seed, with background/manual refresh and custom M3U URL support.
@@ -11,20 +11,20 @@ Native **SwiftUI + AVPlayer + SFSpeechRecognizer** port of WitcherTV for iPhone 
 - **Gestures & Channel Drawer** — Tap to toggle OSD, swipe up/down to zap Prev/Next, swipe right (or tap Channels) for the searchable channel drawer with voice mic.
 - **Favorites & Continue Watching** — Persisted via `UserDefaults`; tap the star button or long-press any channel card to favorite.
 
-## Building `WitcherTV.ipa` From Windows (No Mac Needed)
+## Building `HomeTV.ipa` From Windows (No Mac Needed)
 1. Push this repo to GitHub (`main` branch).
 2. Open **GitHub → Actions → Build iOS IPA** (runs automatically on pushes touching `ios/` or trigger manually via **Run workflow**).
-3. Download the **`WitcherTV-iOS-IPA`** artifact and extract `WitcherTV.ipa`.
+3. Download the **`HomeTV-iOS-IPA`** artifact and extract `HomeTV.ipa`.
 
 ## Installing on iPhone / iPad
-- **Free (Windows + free Apple ID):** Open **Sideloadly** (or **AltStore**), connect your iPhone, drop `WitcherTV.ipa`, sign in with your Apple ID, and install. *(Re-sign every 7 days.)*
+- **Free (Windows + free Apple ID):** Open **Sideloadly** (or **AltStore**), connect your iPhone, drop `HomeTV.ipa`, sign in with your Apple ID, and install. *(Re-sign every 7 days.)*
 - **No 7-day expiry / best for family & parents:** Use an **Apple Developer Program ($99/yr)** account to sign & distribute via **TestFlight**.
 - **On a Mac with Xcode:**
   ```bash
   brew install xcodegen
   cd ios
   xcodegen generate
-  open WitcherTV.xcodeproj
+  open HomeTV.xcodeproj
   ```
   Pick your Team under **Signing & Capabilities** and run on your iPhone.
 
