@@ -50,8 +50,7 @@ class UpdateDialog(
 
         BrandText.apply(
             binding.tvUpdateTitle,
-            context.getString(R.string.update_suffix),
-            useBadgeH = true
+            context.getString(R.string.update_suffix)
         )
 
         binding.tvAppVersionBadge.text = "v${BuildConfig.VERSION_NAME}"

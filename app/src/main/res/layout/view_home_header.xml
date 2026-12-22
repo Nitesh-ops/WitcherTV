@@ -391,15 +391,12 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Category Pills Strip -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvCategories"
+    <!-- Spacer matching the height of the floating sticky category bar (moves up & pins at top) -->
+    <View
+        android:id="@+id/categorySpacer"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginTop="10dp"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:descendantFocusability="afterDescendants" />
+        android:layout_height="58dp"
+        android:layout_marginTop="4dp" />
 
     <!-- Sync Status / Language Filter / Channel Count Row -->
     <LinearLayout

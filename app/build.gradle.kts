@@ -20,8 +20,8 @@ android {
         applicationId = "com.ghartv.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.3.7"
+        versionCode = 14
+        versionName = "1.3.8"
 
         vectorDrawables {
             useSupportLibrary = true

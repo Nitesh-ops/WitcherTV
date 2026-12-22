@@ -10,18 +10,53 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Scrolling Header + Channel Grid (ConcatAdapter — nav bar is NOT sticky) -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvChannels"
+        <!-- Scrolling Header + Channel Grid with Sticky Genre/Category Bar -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingStart="38dp"
-            android:paddingTop="18dp"
-            android:paddingEnd="38dp"
-            android:paddingBottom="12dp" />
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvChannels"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="38dp"
+                android:paddingTop="18dp"
+                android:paddingEnd="38dp"
+                android:paddingBottom="12dp" />
+
+            <!-- Genre / Category pills strip: rides up with header and sticks at top on scroll -->
+            <LinearLayout
+                android:id="@+id/stickyCategoryBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:elevation="6dp"
+                android:orientation="vertical">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvCategories"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="5dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:descendantFocusability="afterDescendants"
+                    android:paddingStart="38dp"
+                    android:paddingEnd="38dp" />
+
+                <View
+                    android:id="@+id/stickyCategoryDivider"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider"
+                    android:visibility="invisible" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Remote Control Hints Bar -->
         <TextView

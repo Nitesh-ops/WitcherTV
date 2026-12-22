@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "1.3.7",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.7/HomeTV.apk",
-  "changelog": "v1.3.7 hotfix: Fixed launch crash (InflateException on RecyclerView header) in HomeTV v1.3.6. Also improved vertical padding metrics for the stylized HomeTV H wordmark/monogram badge and made the Search bar focus smoothly after scrolling to the top. Verified on Android TV emulator."
+  "versionCode": 14,
+  "versionName": "1.3.8",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.8/HomeTV.apk",
+  "changelog": "v1.3.8 update: Simplified customer Settings by hiding Playlists & Profiles, raw source URLs (M3U Playlist URL, App Update URL, XMLTV EPG URL, Playlist JSON Health URL), and Reset URLs while keeping automatic background syncing intact. Added a sticky genre/category bar (All, Favorites, News, Sports, Movies, Music, etc.) that glides up with the header and stays pinned at the top while scrolling channels. Updated Settings and Updates dialogs to use the exact same HomeTV icon + stylized gradient H wordmark as the Home screen, with tightened kerning."
 }

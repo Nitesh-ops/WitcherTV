@@ -151,7 +151,7 @@
     <string name="update_channels_latest">\nYour channel list is already the latest.</string>
     <string name="update_channels_removed"> (%1$d offline removed.)</string>
     <string name="update_channels_error">Could not reach playlist server (%1$s).\nKeeping your %2$d cached channels.</string>
-    <string name="update_app_local">Installed: HomeTV v%1$s (Latest local build).\nTip: You can add an APK update URL in Settings for one-click app updates.</string>
+    <string name="update_app_local">Installed: HomeTV v%1$s (Latest version).</string>
     <string name="update_app_available">New version v%1$s available!\n%2$s</string>
     <string name="update_app_latest">HomeTV v%1$s is up to date.</string>
     <string name="update_app_error">Could not check app update URL (%1$s).\nInstalled: v%2$s.</string>

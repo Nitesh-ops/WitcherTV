@@ -360,15 +360,12 @@
             app:tint="@color/text_primary" />
     </LinearLayout>
 
-    <!-- Category Pills Strip -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvCategories"
+    <!-- Spacer matching the height of the floating sticky category bar (moves up & pins at top) -->
+    <View
+        android:id="@+id/categorySpacer"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="8dp"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:descendantFocusability="afterDescendants" />
+        android:layout_height="60dp"
+        android:layout_marginTop="2dp" />
 
     <!-- Sync Status / Language Filter / Channel Count Row -->
     <HorizontalScrollView

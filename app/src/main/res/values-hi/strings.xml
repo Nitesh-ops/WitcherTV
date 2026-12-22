@@ -151,7 +151,7 @@
     <string name="update_channels_latest">\nआपकी चैनल सूची पहले से नवीनतम है।</string>
     <string name="update_channels_removed"> (%1$d बंद चैनल हटाए गए।)</string>
     <string name="update_channels_error">प्लेलिस्ट सर्वर से संपर्क नहीं हो सका (%1$s)।\nआपके %2$d सेव किए गए चैनल सुरक्षित हैं।</string>
-    <string name="update_app_local">इंस्टॉल वर्ज़न: HomeTV v%1$s (नवीनतम लोकल बिल्ड)।\nसुझाव: एक-क्लिक ऐप अपडेट के लिए सेटिंग्स में APK अपडेट URL जोड़ें।</string>
+    <string name="update_app_local">इंस्टॉल वर्ज़न: HomeTV v%1$s (नवीनतम वर्ज़न)।</string>
     <string name="update_app_available">नया वर्ज़न v%1$s उपलब्ध है!\n%2$s</string>
     <string name="update_app_latest">HomeTV v%1$s बिल्कुल नवीनतम है।</string>
     <string name="update_app_error">ऐप अपडेट URL की जाँच नहीं हो सकी (%1$s)।\nइंस्टॉल वर्ज़न: v%2$s।</string>

@@ -84,6 +84,10 @@ class MainActivity : AppCompatActivity() {
     private var updateCheckStarted = false
     private var lastBackPressMs = 0L
 
+    private val rvLoc = IntArray(2)
+    private val spacerLoc = IntArray(2)
+    private var stickyPinned: Boolean = false
+
     private val handler = Handler(Looper.getMainLooper())
     private val hideUpdateToastRunnable = Runnable { fadeOutUpdateToast() }
     private val clockRunnable = object : Runnable {
@@ -624,9 +628,40 @@ class MainActivity : AppCompatActivity() {
             currentCategory = selected
             applyFilter()
         }
-        headerBinding.rvCategories.layoutManager =
+        binding.rvCategories.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        headerBinding.rvCategories.adapter = categoryAdapter
+        binding.rvCategories.adapter = categoryAdapter
+        binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
+    }
+
+    private fun updateStickyCategoryPosition() {
+        val spacer = headerBinding.categorySpacer
+        val pinned: Boolean
+        if (!spacer.isAttachedToWindow) {
+            binding.stickyCategoryBar.translationY = 0f
+            pinned = true
+        } else {
+            binding.rvChannels.getLocationInWindow(rvLoc)
+            spacer.getLocationInWindow(spacerLoc)
+            val rawY = (spacerLoc[1] - rvLoc[1]).toFloat()
+            if (rawY <= 2f) {
+                binding.stickyCategoryBar.translationY = 0f
+                pinned = true
+            } else {
+                binding.stickyCategoryBar.translationY = rawY
+                pinned = false
+            }
+        }
+        if (pinned != stickyPinned) {
+            stickyPinned = pinned
+            if (pinned) {
+                binding.stickyCategoryBar.setBackgroundColor(android.graphics.Color.parseColor("#F009090C"))
+                binding.stickyCategoryDivider.visibility = View.VISIBLE
+            } else {
+                binding.stickyCategoryBar.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                binding.stickyCategoryDivider.visibility = View.INVISIBLE
+            }
+        }
     }
 
     private fun updateVisibleCategories() {
@@ -674,6 +709,14 @@ class MainActivity : AppCompatActivity() {
             SingleHeaderAdapter(headerBinding.root),
             channelAdapter
         )
+        binding.rvChannels.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                updateStickyCategoryPosition()
+            }
+        })
+        headerBinding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
+        }
     }
 
     private fun showChannelActionsDialog(ch: Channel) {
@@ -804,7 +847,7 @@ class MainActivity : AppCompatActivity() {
                 currentCategory = action.category
                 categoryAdapter.select(action.category)
                 val catPos = visibleCategoriesList().indexOf(action.category)
-                if (catPos >= 0) headerBinding.rvCategories.scrollToPosition(catPos)
+                if (catPos >= 0) binding.rvCategories.scrollToPosition(catPos)
                 applyFilter()
                 Toast.makeText(
                     this,
@@ -912,7 +955,7 @@ class MainActivity : AppCompatActivity() {
             binding.rvChannels.postDelayed({
                 if (isFinishing || isDestroyed || offlineController.isVisible) return@postDelayed
                 val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(1)
-                firstCard?.requestFocus() ?: headerBinding.rvCategories.requestFocus()
+                firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
             }, 80L)
             checkForAppUpdateNotification()
         }
@@ -946,7 +989,7 @@ class MainActivity : AppCompatActivity() {
         binding.rvChannels.postDelayed({
             if (isFinishing || isDestroyed || offlineController.isVisible) return@postDelayed
             val firstCard = binding.rvChannels.layoutManager?.findViewByPosition(1)
-            firstCard?.requestFocus() ?: headerBinding.rvCategories.requestFocus()
+            firstCard?.requestFocus() ?: binding.rvCategories.requestFocus()
         }, 100L)
         if (ChannelRepository.shouldAutoRefresh(prefs)) {
             refreshPlaylistFromNetwork(forceUserFeedback = false)
@@ -1103,6 +1146,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             headerBinding.tvEmptyState.visibility = View.GONE
         }
+        binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
     }
 
     private fun toggleFavorite(channel: Channel) {

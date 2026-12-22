@@ -127,7 +127,7 @@ object BrandText {
                 fm.bottom = pfm.bottom + extraBottom
             }
             val w = hPaint.measureText(text, start, end)
-            return ceil(w + paint.textSize * 0.08f).toInt()
+            return ceil(w - paint.textSize * 0.02f).toInt()
         }
 
         override fun draw(
@@ -210,7 +210,7 @@ object BrandText {
         ): Int {
             val ts = paint.textSize
             val box = ts * 1.24f
-            val gap = ts * 0.24f
+            val gap = ts * 0.14f
             if (fm != null) {
                 val pad = (ts * 0.18f).toInt()
                 val pfm = paint.fontMetricsInt
