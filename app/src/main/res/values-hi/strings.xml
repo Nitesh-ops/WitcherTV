@@ -27,6 +27,7 @@
     <string name="cd_refresh">चैनल अपडेट करें</string>
     <string name="cd_settings">सेटिंग्स</string>
     <string name="search_hint">चैनल खोजें (जैसे आज तक, डीडी, खेल)</string>
+    <string name="search_hint_short">खोजें</string>
     <string name="continue_label">जारी रखें • लाइव</string>
     <string name="continue_watching">आगे देखें</string>
     <string name="btn_watch_now">अभी देखें</string>

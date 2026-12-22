@@ -262,6 +262,8 @@ class MainActivity : AppCompatActivity() {
         setupFilterButtons()
         setupChannelsGrid()
         setupSearch()
+        headerBinding.etSearch.clearFocus()
+        binding.splashOverlay.requestFocus()
 
         loadChannels()
     }
@@ -292,9 +294,6 @@ class MainActivity : AppCompatActivity() {
         )
         binding.rvCategories.setPadding(
             padH, binding.rvCategories.paddingTop, padH, binding.rvCategories.paddingBottom
-        )
-        binding.searchBarContainer.setPadding(
-            padH, binding.searchBarContainer.paddingTop, padH, binding.searchBarContainer.paddingBottom
         )
         binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
     }
@@ -478,7 +477,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         headerBinding.btnVoiceSearch.setOnClickListener { startVoiceSearch() }
-        headerBinding.btnSearch.setOnClickListener { toggleSearchBar() }
 
         headerBinding.btnUpdate.setOnClickListener {
             UpdateDialog(
@@ -509,13 +507,11 @@ class MainActivity : AppCompatActivity() {
         val darkColor = ContextCompat.getColor(this, R.color.text_dark)
         val whiteColor = ContextCompat.getColor(this, R.color.text_primary)
 
+        val accentColor = ContextCompat.getColor(this, R.color.accent_focus)
+        val mutedColor = ContextCompat.getColor(this, R.color.text_muted)
+
         headerBinding.btnVoiceSearch.setOnFocusChangeListener { _, hasFocus ->
             headerBinding.btnVoiceSearch.setColorFilter(if (hasFocus) darkColor else whiteColor)
-        }
-        headerBinding.btnSearch.setOnFocusChangeListener { _, hasFocus ->
-            val c = if (hasFocus) darkColor else whiteColor
-            headerBinding.tvSearchLabel.setTextColor(c)
-            headerBinding.ivSearchIcon.setColorFilter(c)
         }
         headerBinding.btnUpdate.setOnFocusChangeListener { _, hasFocus ->
             val c = if (hasFocus) darkColor else whiteColor
@@ -525,8 +521,12 @@ class MainActivity : AppCompatActivity() {
         headerBinding.btnSettings.setOnFocusChangeListener { _, hasFocus ->
             headerBinding.btnSettings.setColorFilter(if (hasFocus) darkColor else whiteColor)
         }
-        binding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
-            binding.btnClearSearch.setTextColor(if (hasFocus) darkColor else whiteColor)
+        headerBinding.btnClearSearch.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.btnClearSearch.setColorFilter(if (hasFocus) darkColor else whiteColor)
+        }
+        headerBinding.etSearch.setOnFocusChangeListener { _, hasFocus ->
+            headerBinding.searchBarContainer.isSelected = hasFocus
+            headerBinding.ivSearchIcon.setColorFilter(if (hasFocus) accentColor else mutedColor)
         }
         headerBinding.btnLanguageFilter.setOnFocusChangeListener { _, hasFocus ->
             headerBinding.btnLanguageFilter.setTextColor(if (hasFocus) darkColor else whiteColor)
@@ -801,10 +801,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
+        headerBinding.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val next = s?.toString()?.trim().orEmpty()
+                val raw = s?.toString().orEmpty()
+                headerBinding.btnClearSearch.visibility = if (raw.isEmpty()) View.GONE else View.VISIBLE
+                val next = raw.trim()
                 if (next != searchQuery) {
                     searchQuery = next
                     applyFilter()
@@ -813,7 +815,7 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        binding.etSearch.setOnEditorActionListener { _, actionId, event ->
+        headerBinding.etSearch.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH ||
                 actionId == EditorInfo.IME_ACTION_DONE ||
                 actionId == EditorInfo.IME_ACTION_GO ||
@@ -827,8 +829,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.etSearch.setOnKeyListener { _, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+        headerBinding.etSearch.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
+                searchQuery.isNotEmpty()
+            ) {
                 hideKeyboard()
                 focusFirstChannelOrGrid()
                 true
@@ -837,21 +842,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.etSearch.setOnClickListener {
+        headerBinding.etSearch.setOnClickListener {
             val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-            imm?.showSoftInput(binding.etSearch, InputMethodManager.SHOW_IMPLICIT)
+            imm?.showSoftInput(headerBinding.etSearch, InputMethodManager.SHOW_IMPLICIT)
         }
 
-        binding.btnClearSearch.setOnClickListener {
-            if (binding.etSearch.text.isNullOrEmpty()) {
+        headerBinding.btnClearSearch.setOnClickListener {
+            if (headerBinding.etSearch.text.isNullOrEmpty()) {
                 if (searchQuery.isNotEmpty()) {
                     searchQuery = ""
                     applyFilter()
                 }
             } else {
-                binding.etSearch.setText("")
+                headerBinding.etSearch.setText("")
             }
-            binding.etSearch.requestFocus()
+            headerBinding.etSearch.requestFocus()
         }
     }
 
@@ -893,9 +898,7 @@ class MainActivity : AppCompatActivity() {
             voiceIntentLauncher.launch(intent)
         } catch (_: Throwable) {
             Toast.makeText(this, getString(R.string.voice_unavailable), Toast.LENGTH_LONG).show()
-            if (binding.searchBarContainer.visibility != View.VISIBLE) {
-                toggleSearchBar()
-            }
+            focusSearchBar()
         }
     }
 
@@ -915,15 +918,14 @@ class MainActivity : AppCompatActivity() {
             }
             is VoiceAction.OpenCategory -> {
                 if (prefs.isCategoryHidden(action.category)) return
-                binding.searchBarContainer.visibility = View.GONE
-                val clearingText = !binding.etSearch.text.isNullOrEmpty()
+                val clearingText = !headerBinding.etSearch.text.isNullOrEmpty()
                 searchQuery = ""
                 currentCategory = action.category
                 categoryAdapter.select(action.category)
                 val catPos = visibleCategoriesList().indexOf(action.category)
                 if (catPos >= 0) binding.rvCategories.scrollToPosition(catPos)
                 if (clearingText) {
-                    binding.etSearch.setText("")
+                    headerBinding.etSearch.setText("")
                 }
                 applyFilter()
                 Toast.makeText(
@@ -934,10 +936,8 @@ class MainActivity : AppCompatActivity() {
             }
             is VoiceAction.FilterQuery -> {
                 binding.rvChannels.scrollToPosition(0)
-                binding.searchBarContainer.visibility = View.VISIBLE
-                binding.etSearch.setText(action.query)
-                binding.etSearch.setSelection(action.query.length)
-                binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
+                headerBinding.etSearch.setText(action.query)
+                headerBinding.etSearch.setSelection(action.query.length)
                 Toast.makeText(
                     this,
                     getString(R.string.voice_showing_results, action.query),
@@ -947,32 +947,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun toggleSearchBar() {
-        if (binding.searchBarContainer.visibility == View.VISIBLE) {
-            hideKeyboard()
-            binding.searchBarContainer.visibility = View.GONE
-            if (!binding.etSearch.text.isNullOrEmpty()) {
-                binding.etSearch.setText("")
-            } else if (searchQuery.isNotEmpty()) {
-                searchQuery = ""
-                applyFilter()
-            }
-            binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
-            headerBinding.btnSearch.post {
-                if (!isFinishing && !isDestroyed) headerBinding.btnSearch.requestFocus()
-            }
-        } else {
-            binding.rvChannels.scrollToPosition(0)
-            binding.searchBarContainer.visibility = View.VISIBLE
-            binding.stickyCategoryBar.post { updateStickyCategoryPosition() }
-            binding.etSearch.post {
-                if (isFinishing || isDestroyed || binding.searchBarContainer.visibility != View.VISIBLE) return@post
-                binding.etSearch.requestFocus()
-                binding.etSearch.post {
-                    if (binding.etSearch.hasFocus()) {
-                        val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-                        imm?.showSoftInput(binding.etSearch, InputMethodManager.SHOW_IMPLICIT)
-                    }
+    private fun focusSearchBar() {
+        binding.rvChannels.scrollToPosition(0)
+        headerBinding.etSearch.post {
+            if (isFinishing || isDestroyed) return@post
+            headerBinding.etSearch.requestFocus()
+            headerBinding.etSearch.post {
+                if (headerBinding.etSearch.hasFocus()) {
+                    val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                    imm?.showSoftInput(headerBinding.etSearch, InputMethodManager.SHOW_IMPLICIT)
                 }
             }
         }
@@ -980,7 +963,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(binding.etSearch.windowToken, 0)
+        imm?.hideSoftInputFromWindow(headerBinding.etSearch.windowToken, 0)
     }
 
     private fun loadChannels() {
@@ -1372,8 +1355,14 @@ class MainActivity : AppCompatActivity() {
             numberBuffer.clear()
             return
         }
-        if (binding.searchBarContainer.visibility == View.VISIBLE) {
-            toggleSearchBar()
+        if (searchQuery.isNotEmpty() || !headerBinding.etSearch.text.isNullOrEmpty()) {
+            hideKeyboard()
+            if (!headerBinding.etSearch.text.isNullOrEmpty()) {
+                headerBinding.etSearch.setText("")
+            } else {
+                searchQuery = ""
+                applyFilter()
+            }
             return
         }
         val now = System.currentTimeMillis()

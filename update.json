@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "1.3.9",
-  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.3.9/HomeTV.apk",
-  "changelog": "v1.3.9 update: Fixed TV search losing focus after typing 1 letter by docking the search bar outside the scrolling channel grid and switching channel/drawer lists to flicker-free DiffUtil updates. Improved keyboard Done/Enter/D-pad handling in Home search, Player drawer search, and PIN dialog, and hid soft keyboard cleanly on close. Added dynamic phone rotation grid/padding updates, prevented false offline overlays when network validation lags, fixed health scan pre-check and focus retention, fixed Settings dialog WindowLeaked on language change, and added HLS MIME type & lifecycle safety to live previews."
+  "versionCode": 16,
+  "versionName": "1.4.0",
+  "apkUrl": "https://github.com/Nitesh-ops/WitcherTV/releases/download/v1.4.0/HomeTV.apk",
+  "changelog": "v1.4.0 update: Replaced the Search button with a sleek inline Search bar on the left side right before the mic button (with 'Search' placeholder and auto-showing clear button) on both TV and phone. Redesigned the HomeTV app icon, adaptive icon, and Android TV banner as a Cinema Crimson house emblem with HOME and a TV pill badge inside, topped with a satellite dish antenna and signal waves. Fixed soft keyboard auto-opening during launch while keeping multi-letter typing focus rock-solid."
 }

@@ -45,10 +45,63 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <View
+        <!-- Inline Search Bar (left side, right before mic button) -->
+        <LinearLayout
+            android:id="@+id/searchBarContainer"
             android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+            android:layout_height="42dp"
+            android:layout_marginStart="28dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_search_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="6dp">
+
+            <ImageView
+                android:id="@+id/ivSearchIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/btn_search"
+                android:src="@drawable/ic_search"
+                app:tint="@color/text_muted" />
+
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:hint="@string/search_hint_short"
+                android:imeOptions="actionSearch|flagNoExtractUi"
+                android:inputType="text"
+                android:nextFocusRight="@id/btnClearSearch"
+                android:paddingStart="2dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_muted"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnClearSearch"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_tv_button"
+                android:contentDescription="@string/btn_clear"
+                android:focusable="true"
+                android:nextFocusLeft="@id/etSearch"
+                android:nextFocusRight="@id/btnVoiceSearch"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
 
         <!-- Voice Search Button (English + Hindi) -->
         <ImageButton
@@ -62,38 +115,6 @@
             android:padding="10dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_mic" />
-
-        <!-- Search Toggle Button -->
-        <LinearLayout
-            android:id="@+id/btnSearch"
-            android:layout_width="wrap_content"
-            android:layout_height="42dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_tv_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp">
-
-            <ImageView
-                android:id="@+id/ivSearchIcon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:contentDescription="@string/btn_search"
-                android:src="@drawable/ic_search" />
-
-            <TextView
-                android:id="@+id/tvSearchLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/btn_search"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
 
         <!-- Update Button (Channels + App Updates) -->
         <LinearLayout
